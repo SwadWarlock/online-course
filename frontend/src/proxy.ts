@@ -46,7 +46,39 @@ function refreshOnce(refreshToken: string): Promise<Refreshed> {
   return result;
 }
 
+/*
+ * Kurs sahifasi mavjudligi: kurs topilmasa haqiqiy HTTP 404 qaytarish uchun (sahifa oqim bilan yuboriladi,
+ * shuning uchun u oʻzi statusni oʻzgartira olmaydi). Natija qisqa muddat xotirada saqlanadi.
+ * Backend ishlamayotgan boʻlsa 404 BERILMAYDI (sahifa oʻzi hal qiladi).
+ */
+const courseCache = new Map<string, { exists: boolean; until: number }>();
+
+async function courseExists(slug: string): Promise<boolean> {
+  const hit = courseCache.get(slug);
+  if (hit && hit.until > Date.now()) return hit.exists;
+  try {
+    const res = await fetch(`${API_URL}/catalog/courses/${encodeURIComponent(slug)}`, { signal: AbortSignal.timeout(3000), cache: "no-store" });
+    if (res.status !== 200 && res.status !== 404) return true;
+    const exists = res.status === 200;
+    if (courseCache.size > 500) courseCache.clear();
+    courseCache.set(slug, { exists, until: Date.now() + (exists ? 60_000 : 20_000) });
+    return exists;
+  } catch {
+    return true;
+  }
+}
+
 export async function proxy(req: NextRequest) {
+  const m = req.method === "GET" ? /^\/kurslar\/([^/]+)$/.exec(req.nextUrl.pathname) : null;
+  if (m && !req.nextUrl.pathname.endsWith("/opengraph-image")) {
+    let slug = m[1]!;
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      /* buzilgan kodlash: backend 404 beradi */
+    }
+    if (!(await courseExists(slug))) return NextResponse.rewrite(new URL("/yoq-sahifa", req.url));
+  }
   const res = await handle(req);
   // ?ref=KOD: ustozning oʻz havolasi orqali kelgan tashrif (keyingi xarid shu ustozga bogʻlanadi)
   const ref = req.nextUrl.searchParams.get("ref");

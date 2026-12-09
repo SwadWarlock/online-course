@@ -5,7 +5,8 @@ test.describe("Ommaviy sahifalar (mehmon)", () => {
   test("bosh sahifa va katalog kurslarni koʻrsatadi", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("ustozlar bilan");
-    await expect(page.getByRole("link", { name: new RegExp(DEMO.title) }).first()).toBeVisible();
+    // Bosh sahifada eng yangi kurslar chiqadi (boshqa testlar ham kurs e'lon qiladi), shuning uchun aynan demo kurs shart emas
+    await expect(page.locator('a[href^="/kurslar/"]').first()).toBeVisible();
 
     await page.goto("/kurslar?q=python");
     await expect(page.getByRole("link", { name: new RegExp(DEMO.title) })).toBeVisible();
