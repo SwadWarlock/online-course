@@ -61,7 +61,8 @@ test.describe("Muqova va SEO", () => {
   test("yopiq sahifalar indekslanmaydi; mavjud boʻlmagan kurs 404 + noindex", async ({ page }) => {
     await page.goto("/kirish");
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
-    await page.goto("/kurslar/yoq-kurs-xyz");
+    const res = await page.goto("/kurslar/yoq-kurs-xyz");
+    expect(res?.status()).toBe(404);
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   });
 });

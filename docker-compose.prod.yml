@@ -23,6 +23,16 @@ services:
       retries: 20
     # Tashqariga port ochilmaydi: bazaga faqat ichki tarmoqdan kiriladi
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"] # faqat tezlik hisoblagichlari: saqlash shart emas
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   # Bir martalik: migratsiyalarni qo'llaydi va to'xtaydi
   migrate:
     build:
@@ -46,6 +56,7 @@ services:
       NODE_ENV: production
       PORT: "3000"
       DATABASE_URL: postgresql://kurshub:${DB_PASSWORD}@db:5432/kurshub?schema=public
+      REDIS_URL: redis://redis:6379
       TRUST_PROXY: "2" # nginx + sayt (ikkita ishonchli proksi)
       VIDEO_ACCEL_PREFIX: /_video
       COVERS_DIR: /data/covers
@@ -56,6 +67,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   frontend:
     build:

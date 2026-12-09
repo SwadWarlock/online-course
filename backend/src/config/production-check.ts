@@ -41,6 +41,7 @@ export function checkProductionConfig(env: NodeJS.ProcessEnv): ConfigReport {
   if (!webhookUrl) warnings.push('TELEGRAM_WEBHOOK_URL yo‘q: bot long polling bilan ishlaydi (faqat bitta nusxada, production uchun webhook tavsiya etiladi)');
 
   if (env.THROTTLE_ENABLED === 'false') warnings.push('THROTTLE_ENABLED=false: tezlik cheklovi o‘chirilgan');
+  if (!env.REDIS_URL) warnings.push('REDIS_URL yo‘q: tezlik cheklovi har backend nusxasining xotirasida (bir nechta nusxada umumiy hisob bo‘lmaydi)');
   if (!env.TRUST_PROXY) warnings.push('TRUST_PROXY o‘rnatilmagan: proksi (nginx) orqasida bo‘lsangiz, cheklovlar hamma foydalanuvchini bitta IP deb hisoblaydi');
   if (!(env.PAYMENT_CARD_NUMBER ?? '').trim()) warnings.push('PAYMENT_CARD_NUMBER bo‘sh: foydalanuvchilar hisobni to‘ldira olmaydi');
 

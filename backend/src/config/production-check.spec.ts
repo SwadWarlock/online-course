@@ -10,6 +10,7 @@ const good: NodeJS.ProcessEnv = {
   TELEGRAM_WEBHOOK_URL: 'https://api.example.uz/telegram/webhook',
   TELEGRAM_WEBHOOK_SECRET: 'w'.repeat(24),
   TRUST_PROXY: '1',
+  REDIS_URL: 'redis://redis:6379',
   PAYMENT_CARD_NUMBER: '8600 1234 5678 9012',
 };
 
@@ -39,14 +40,15 @@ describe('checkProductionConfig', () => {
     expect(errors.some((e) => pattern.test(e))).toBe(true);
   });
 
-  it('ogohlantirishlar: webhook, proksi, karta', () => {
+  it('ogohlantirishlar: webhook, redis, proksi, karta', () => {
     const env = { ...good };
     delete env.TELEGRAM_WEBHOOK_URL;
     delete env.TELEGRAM_WEBHOOK_SECRET;
     delete env.TRUST_PROXY;
+    delete env.REDIS_URL;
     env.PAYMENT_CARD_NUMBER = ' ';
     const { errors, warnings } = checkProductionConfig(env);
     expect(errors).toEqual([]);
-    expect(warnings).toHaveLength(3);
+    expect(warnings).toHaveLength(4);
   });
 });

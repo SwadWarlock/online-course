@@ -85,5 +85,4 @@ Zaxirani **boshqa serverga** ko'chiring va tiklashni sinab ko'ring.
 - Sayt build paytida backendga ulana olmasa, bosh sahifa katalogi birinchi daqiqada bo'sh ko'rinishi mumkin (keyin o'zi yangilanadi).
 - ffmpeg video o'tkazishi serverda CPU'ni band qiladi: bir vaqtda bitta video. Ko'p ustoz bo'lsa alohida ishchi serveri kerak.
 - Payme/Click/Uzum hali ulanmagan: to'lov karta orqali (hamyon).
-- Mavjud bo'lmagan kurs sahifasi `noindex` bilan, lekin HTTP 200 qaytaradi (sahifa oqim bilan yuboriladi): qidiruv tizimlari uchun muammo emas, lekin "soft 404" hisoblanadi.
 - `SITE_URL` avtomatik `https://DOMAIN` qilib qo'yiladi (sitemap, canonical, ijtimoiy tarmoq kartochkasi).

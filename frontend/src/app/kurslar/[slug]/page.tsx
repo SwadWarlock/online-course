@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { BuyButton } from "@/components/buy-button";
 import { VideoPlayer } from "@/components/video-player";
 import { coverGradient } from "@/lib/cover";
-import { getCourseBySlug } from "@/lib/data";
+import { getCourseBySlug, getCourses } from "@/lib/data";
 import { formatMinutes, formatSom } from "@/lib/format";
 import { getMyCourses, getUser } from "@/lib/session";
 import { SITE_URL, safeJsonLd } from "@/lib/site";
@@ -13,11 +13,24 @@ import type { CourseDetail } from "@/lib/types";
 import { btnPrimary, card, container } from "@/lib/ui";
 import { t } from "@/lib/uz";
 
-export default function CoursePage(props: PageProps<"/kurslar/[slug]">) {
-  // params soʻrov paytida maʼlum boʻladi, shuning uchun Suspense ichida
+/**
+ * Eʼlon qilingan kurslar oldindan maʼlum (sahifa yaratiladi); notaniq slug uchun kurs mavjudligi
+ * Suspense'dan OLDIN tekshiriladi, shunda notoʻgʻri havola haqiqiy HTTP 404 qaytaradi (oqim boshlanmasdan).
+ */
+export async function generateStaticParams() {
+  const { items } = await getCourses({ limit: 50 });
+  // Backend bilan aloqa boʻlmasa (build paytida) ham maydon kamida bitta qiymat talab qiladi
+  return items.length ? items.map((c) => ({ slug: c.slug })) : [{ slug: "-" }];
+}
+
+export default async function CoursePage(props: PageProps<"/kurslar/[slug]">) {
+  const { slug } = await props.params;
+  const course = await getCourseBySlug(slug);
+  if (!course) notFound();
   return (
+    // Foydalanuvchiga bogʻliq qism (sessiya) soʻrov paytida, shuning uchun Suspense ichida
     <Suspense fallback={<Skeleton />}>
-      <CourseContent params={props.params} />
+      <CourseContent course={course} />
     </Suspense>
   );
 }
@@ -31,10 +44,7 @@ function Skeleton() {
   );
 }
 
-async function CourseContent({ params }: { params: PageProps<"/kurslar/[slug]">["params"] }) {
-  const { slug } = await params;
-  const course = await getCourseBySlug(slug);
-  if (!course) notFound();
+async function CourseContent({ course }: { course: CourseDetail }) {
 
   const lessonCount = course.modules.reduce((n, m) => n + m.lessons.length, 0);
 
