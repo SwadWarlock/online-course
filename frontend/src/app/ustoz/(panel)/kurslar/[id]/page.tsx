@@ -5,7 +5,8 @@ import { CourseEditor } from "@/components/teacher/course-editor";
 import { getCategories } from "@/lib/data";
 import { isUuid } from "@/lib/search-params";
 import { requireTeacher, teacherApi } from "@/lib/session";
-import type { EditCourse } from "@/lib/types";
+import { SITE_URL } from "@/lib/site";
+import type { EditCourse, TeacherProfile } from "@/lib/types";
 import { container } from "@/lib/ui";
 import { t } from "@/lib/uz";
 
@@ -24,7 +25,8 @@ async function Editor({ params }: { params: PageProps<"/ustoz/kurslar/[id]">["pa
   if (!isUuid(id)) notFound();
   await requireTeacher(`/ustoz/kurslar/${id}`);
 
-  const [res, categories] = await Promise.all([teacherApi<EditCourse>(`/courses/${id}`), getCategories()]);
+  const [res, categories, me] = await Promise.all([teacherApi<EditCourse>(`/courses/${id}`), getCategories(), teacherApi<TeacherProfile>("/teachers/me")]);
   if (!res.ok) notFound(); // boshqa ustozning kursi ham 404
-  return <CourseEditor course={res.data} categories={categories} />;
+  const referralUrl = me.ok ? `${SITE_URL}/kurslar/${res.data.slug}?ref=${me.data.referralCode}` : null;
+  return <CourseEditor course={res.data} categories={categories} referralUrl={referralUrl} />;
 }

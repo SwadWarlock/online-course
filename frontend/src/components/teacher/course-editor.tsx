@@ -9,11 +9,12 @@ import { useAction } from "@/lib/use-action";
 import { t } from "@/lib/uz";
 import { ErrorText, Notice } from "./alerts";
 import { CourseForm } from "./course-form";
+import { ReferralLink } from "./referral-link";
 import { CoverUploader } from "./cover-uploader";
 import { ModuleCard } from "./module-card";
 import { StatusBadge } from "./status-badge";
 
-export function CourseEditor({ course, categories }: { course: EditCourse; categories: Category[] }) {
+export function CourseEditor({ course, categories, referralUrl }: { course: EditCourse; categories: Category[]; referralUrl: string | null }) {
   const editable = course.status === "DRAFT" || course.status === "PUBLISHED";
   const moduleIds = course.modules.map((m) => m.id);
 
@@ -50,6 +51,8 @@ export function CourseEditor({ course, categories }: { course: EditCourse; categ
         <h2 className="text-xl font-extrabold">{t.teacher.coverTitle}</h2>
         <CoverUploader courseId={course.id} slug={course.slug} coverUrl={course.coverUrl} disabled={!editable} />
       </section>
+
+      {course.status === "PUBLISHED" && referralUrl && <ReferralLink url={referralUrl} />}
 
       <section className="space-y-4">
         <h2 className="text-xl font-extrabold">{t.teacher.programTitle}</h2>

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCESS_COOKIE, REFRESH_COOKIE, accessCookieOptions, refreshCookieOptions } from "@/lib/auth-cookies";
+import { ACCESS_COOKIE, REF_COOKIE, REF_PATTERN, REFRESH_COOKIE, accessCookieOptions, refCookieOptions, refreshCookieOptions } from "@/lib/auth-cookies";
 import type { TokenPair } from "@/lib/types";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
@@ -47,6 +47,14 @@ function refreshOnce(refreshToken: string): Promise<Refreshed> {
 }
 
 export async function proxy(req: NextRequest) {
+  const res = await handle(req);
+  // ?ref=KOD: ustozning oʻz havolasi orqali kelgan tashrif (keyingi xarid shu ustozga bogʻlanadi)
+  const ref = req.nextUrl.searchParams.get("ref");
+  if (ref && REF_PATTERN.test(ref)) res.cookies.set(REF_COOKIE, ref, refCookieOptions());
+  return res;
+}
+
+async function handle(req: NextRequest) {
   const access = req.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
   if (access || !refreshToken) return NextResponse.next();

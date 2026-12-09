@@ -138,6 +138,8 @@ export const t = {
     // Muharrir
     backToCourses: "Kurslarim",
     viewPublic: "Saytda koʻrish",
+    refTitle: "Oʻz havolangiz",
+    refText: "Shu havola orqali kelgan xaridlardan platforma komissiyasi kamayadi: Start 20% → 10%, Pro 12% → 5%, Business 8% → 3%. Havolani ijtimoiy tarmoq va Telegram kanalingizda ulashing.",
     detailsTitle: "Kurs maʼlumotlari",
     programTitle: "Kurs dasturi",
     addModule: "Modul qoʻshish",

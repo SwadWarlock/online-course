@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { api } from "@/lib/api";
 import { accessToken, clientStatus, isSameOrigin, jsonError } from "@/lib/bff";
+import { REF_COOKIE, REF_PATTERN } from "@/lib/auth-cookies";
 import { clientIp } from "@/lib/client-ip";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -20,10 +21,12 @@ export async function POST(req: NextRequest) {
   const token = await accessToken();
   if (!token) return jsonError("Avval tizimga kiring", 401);
 
-  const body = (await req.json().catch(() => null)) as { courseId?: unknown; ref?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { courseId?: unknown } | null;
   const courseId = typeof body?.courseId === "string" && UUID.test(body.courseId) ? body.courseId : null;
   if (!courseId) return jsonError("Kurs aniqlanmadi", 400);
-  const ref = typeof body?.ref === "string" && body.ref.length >= 4 && body.ref.length <= 20 ? body.ref : undefined;
+  // Ustozning oʻz havolasi: cookie'dan (mijoz yuborgan qiymatga emas); backend baribir kurs ustoziga mosligini tekshiradi
+  const cookieRef = req.cookies.get(REF_COOKIE)?.value;
+  const ref = cookieRef && REF_PATTERN.test(cookieRef) ? cookieRef : undefined;
 
   const provider = process.env.PAYMENT_PROVIDER ?? "BALANCE";
   const created = await api<OrderResponse>("/orders", { method: "POST", token, body: { courseId, provider, ref }, ip: clientIp(req) });

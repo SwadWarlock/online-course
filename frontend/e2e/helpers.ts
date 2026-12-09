@@ -78,3 +78,28 @@ export async function fundWallet(request: APIRequestContext, phone: string, amou
   const admin = await adminApi(request);
   expect((await admin.post(`/admin/topups/${id}/approve`)).status()).toBe(200);
 }
+
+/** Demo ustozning yangi kursini API orqali tayyorlab, admin sifatida eʼlon qiladi (testlar uchun). Narx so'mda. */
+export async function publishTestCourse(request: APIRequestContext, price = 10_000) {
+  const teacher = await devLogin(request, DEMO.teacher);
+  const headers = { authorization: `Bearer ${teacher.accessToken}` };
+  const post = async (path: string, data: object) => {
+    const res = await request.post(`${BACKEND}${path}`, { headers, data });
+    expect(res.status(), `${path}: ${await res.text()}`).toBeLessThan(300);
+    return (await res.json()) as { id: string; slug: string };
+  };
+  const title = `Test kursi ${Math.random().toString(36).slice(2, 8)}`;
+  const course = await post("/courses", {
+    title,
+    description: "Bu kurs avtomatik test uchun yaratildi va undan keyin oʻchirib tashlanishi mumkin. Tavsif kamida 50 belgi.",
+    price,
+  });
+  const mod = await post(`/courses/${course.id}/modules`, { title: "Birinchi modul" });
+  await post(`/modules/${mod.id}/lessons`, { title: "Matnli dars", type: "TEXT", content: "Dars matni" });
+  await post(`/courses/${course.id}/submit`, {});
+  const admin = await adminApi(request);
+  expect((await admin.post(`/admin/courses/${course.id}/publish`)).status()).toBeLessThan(300);
+  const me = await request.get(`${BACKEND}/teachers/me`, { headers });
+  const { referralCode } = (await me.json()) as { referralCode: string };
+  return { id: course.id, slug: course.slug, title, referralCode };
+}

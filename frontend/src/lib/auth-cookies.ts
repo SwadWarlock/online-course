@@ -22,3 +22,11 @@ export function accessCookieOptions(expiresIn: number) {
 export function refreshCookieOptions() {
   return { ...base(), maxAge: REFRESH_MAX_AGE };
 }
+
+/** Ustozning oʻz havolasi (?ref=KOD): 30 kun saqlanadi, xarid paytida server oʻqiydi. */
+export const REF_COOKIE = "kh_ref";
+export const REF_PATTERN = /^[A-Za-z0-9]{4,20}$/;
+
+export function refCookieOptions() {
+  return { ...base(), maxAge: REFRESH_MAX_AGE };
+}

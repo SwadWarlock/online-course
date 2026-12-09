@@ -4,8 +4,8 @@ import { useState } from "react";
 import { btnGhost } from "@/lib/ui";
 import { t } from "@/lib/uz";
 
-/** Karta raqamini nusxalash (probellarsiz raqamlar) */
-export function CopyButton({ value }: { value: string }) {
+/** Nusxalash. Karta raqamida probellar olib tashlanadi; `plain` (havola) matnni oʻzgartirmaydi. */
+export function CopyButton({ value, plain = false }: { value: string; plain?: boolean }) {
   const [done, setDone] = useState(false);
 
   async function copy() {
