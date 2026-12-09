@@ -221,3 +221,19 @@ export interface TopUpRow {
 export interface AdminTopUpRow extends TopUpRow {
   user: { name: string | null; phone: string };
 }
+
+export type PlanName = "START" | "PRO" | "BUSINESS";
+
+export interface PlanInfo {
+  plan: PlanName;
+  monthlyPrice: number;
+  marketplaceBps: number;
+  teacherLinkBps: number;
+  periodDays: number;
+}
+
+export interface SubscriptionInfo {
+  plan: PlanName;
+  planUntil: string | null;
+  history: { id: string; plan: PlanName; price: number; startsAt: string; endsAt: string }[];
+}

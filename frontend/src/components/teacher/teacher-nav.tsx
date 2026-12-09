@@ -7,6 +7,7 @@ import { t } from "@/lib/uz";
 const TABS = [
   { href: "/ustoz/kurslar", label: t.teacher.tabCourses },
   { href: "/ustoz/daromad", label: t.teacher.tabEarnings },
+  { href: "/ustoz/tarif", label: t.teacher.tabPlan },
 ];
 
 export function TeacherNav() {

@@ -11,6 +11,7 @@ const ALLOWED: { methods: Method[]; path: RegExp }[] = [
   { methods: ["POST"], path: /^\/teachers\/apply$/ },
   { methods: ["GET"], path: /^\/teachers\/me$/ },
   { methods: ["GET"], path: /^\/teachers\/me\/earnings$/ },
+  { methods: ["GET", "POST"], path: /^\/teachers\/me\/subscription$/ },
 
   { methods: ["GET"], path: /^\/courses\/mine$/ },
   { methods: ["POST"], path: /^\/courses$/ },

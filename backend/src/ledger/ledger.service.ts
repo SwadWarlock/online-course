@@ -74,6 +74,7 @@ export class LedgerService implements OnModuleInit {
       orderId?: string;
       payoutId?: string;
       topUpId?: string;
+      subscriptionId?: string;
       teacherId?: string;
       walletUserId?: string;
       description?: string;
@@ -106,6 +107,7 @@ export class LedgerService implements OnModuleInit {
         orderId: input.orderId,
         payoutId: input.payoutId,
         topUpId: input.topUpId,
+        subscriptionId: input.subscriptionId,
         description: input.description,
         entries: {
           create: input.lines.map((l) => ({ accountId: idOf(l.account), amount: l.amount })),

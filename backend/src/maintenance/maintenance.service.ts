@@ -26,8 +26,9 @@ export class MaintenanceService {
     try {
       const orders = await this.expirePendingOrders();
       const challenges = await this.purgeLoginChallenges();
-      if (orders || challenges) {
-        this.logger.log(`Tozalandi: ${orders} buyurtma muddati tugadi, ${challenges} kirish urinishi o‘chirildi`);
+      const subs = await this.expireSubscriptions();
+      if (orders || challenges || subs) {
+        this.logger.log(`Tozalandi: ${orders} buyurtma muddati tugadi, ${challenges} kirish urinishi o‘chirildi, ${subs} obuna tugadi`);
       }
     } catch (err) {
       this.logger.error(`Tozalash xatosi: ${String(err)}`);
@@ -43,6 +44,15 @@ export class MaintenanceService {
     const res = await this.prisma.order.updateMany({
       where: { status: 'PENDING', createdAt: { lt: cutoff } },
       data: { status: 'FAILED' },
+    });
+    return res.count;
+  }
+
+  /** Muddati o'tgan obunalarni EXPIRED qiladi (tarif muddat bo'yicha baribir Start hisoblanadi: bu faqat tarix uchun). */
+  async expireSubscriptions(now = new Date()): Promise<number> {
+    const res = await this.prisma.subscription.updateMany({
+      where: { status: 'ACTIVE', endsAt: { lte: now } },
+      data: { status: 'EXPIRED' },
     });
     return res.count;
   }

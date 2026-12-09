@@ -11,6 +11,7 @@ import { OrdersModule } from './orders/orders.module.js';
 import { PayoutsModule } from './payouts/payouts.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { ThrottleModule } from './throttle/throttle.module.js';
 import { VideoModule } from './video/video.module.js';
@@ -29,6 +30,7 @@ import { WalletModule } from './wallet/wallet.module.js';
     CoursesModule,
     VideoModule,
     WalletModule,
+    SubscriptionsModule,
     OrdersModule,
     PayoutsModule,
     MaintenanceModule,

@@ -93,3 +93,12 @@ export function topUpEntries(amount: bigint): PostingLine[] {
     { account: 'USER_WALLET', amount: -amount }, // kredit
   ];
 }
+
+/** Obuna to'lovi hamyondan: foydalanuvchi majburiyati kamayadi (debet), platforma daromadi oshadi (kredit). */
+export function subscriptionEntries(price: bigint): PostingLine[] {
+  if (price <= 0n) throw new RangeError('Narx musbat bo‘lishi kerak');
+  return [
+    { account: 'USER_WALLET', amount: price },
+    { account: 'PLATFORM_REVENUE', amount: -price },
+  ];
+}

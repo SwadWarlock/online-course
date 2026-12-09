@@ -10,7 +10,7 @@ export function CopyButton({ value, plain = false }: { value: string; plain?: bo
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value.replace(/\s/g, ""));
+      await navigator.clipboard.writeText(plain ? value : value.replace(/\s/g, ""));
       setDone(true);
       setTimeout(() => setDone(false), 2000);
     } catch {

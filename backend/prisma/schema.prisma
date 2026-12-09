@@ -306,18 +306,20 @@ enum LedgerTxType {
 }
 
 model LedgerTransaction {
-  id          String       @id @default(uuid()) @db.Uuid
-  type        LedgerTxType
-  orderId     String?      @db.Uuid
-  payoutId    String?      @unique @db.Uuid
-  topUpId     String?      @unique @db.Uuid
-  description String?
-  createdAt   DateTime     @default(now())
+  id             String       @id @default(uuid()) @db.Uuid
+  type           LedgerTxType
+  orderId        String?      @db.Uuid
+  payoutId       String?      @unique @db.Uuid
+  topUpId        String?      @unique @db.Uuid
+  subscriptionId String?      @unique @db.Uuid
+  description    String?
+  createdAt      DateTime     @default(now())
 
-  order   Order?        @relation(fields: [orderId], references: [id])
-  payout  Payout?       @relation(fields: [payoutId], references: [id])
-  topUp   TopUp?        @relation(fields: [topUpId], references: [id])
-  entries LedgerEntry[]
+  order        Order?        @relation(fields: [orderId], references: [id])
+  payout       Payout?       @relation(fields: [payoutId], references: [id])
+  topUp        TopUp?        @relation(fields: [topUpId], references: [id])
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+  entries      LedgerEntry[]
 
   @@index([orderId])
   @@map("ledger_transactions")
@@ -381,7 +383,8 @@ model Subscription {
   startsAt  DateTime
   endsAt    DateTime
 
-  teacher TeacherProfile @relation(fields: [teacherId], references: [userId])
+  teacher  TeacherProfile     @relation(fields: [teacherId], references: [userId])
+  ledgerTx LedgerTransaction?
 
   @@index([teacherId, status])
   @@map("subscriptions")
