@@ -69,6 +69,7 @@ Migratsiyalar avtomatik qo'llanadi. Backend va sayt qayta ishga tushadi; sessiya
 | Chek rasmlari | `receipts` volume (moliyaviy dalil: saqlang) |
 | Video | `video` volume (yo'qolsa ustozlar qayta yuklashi kerak) |
 | Muqovalar | `covers` volume (yo'qolsa ustozlar qayta yuklaydi) |
+| Dars fayllari | `lessonfiles` volume (yo'qolsa ustozlar qayta yuklaydi) |
 
 Zaxirani **boshqa serverga** ko'chiring va tiklashni sinab ko'ring.
 

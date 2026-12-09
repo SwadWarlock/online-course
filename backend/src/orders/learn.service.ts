@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { User } from '../generated/prisma/client.js';
 import { coverUrl } from '../courses/cover-image.js';
+import { parseStoredQuiz } from '../lesson-content/quiz.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Dars "ko'rildi" hisoblanadigan ulush (davomiyligi ma'lum darslar uchun) */
@@ -70,6 +71,9 @@ export class LearnService {
                 content: true,
                 durationSec: true,
                 isFreePreview: true,
+                fileName: true,
+                fileSize: true,
+                quiz: true, // faqat tayyor-yo'qligini bilish uchun; javobga CHIQARILMAYDI (to'g'ri javoblar bor)
                 video: { select: { status: true } },
               },
             },
@@ -108,9 +112,10 @@ export class LearnService {
         title: m.title,
         lessons: m.lessons.map((l) => {
           const p = byLesson.get(l.id);
-          const { video, ...lesson } = l;
+          const { video, quiz, ...lesson } = l;
           return {
             ...lesson,
+            hasQuiz: parseStoredQuiz(quiz) !== null,
             hasVideo: video?.status === 'READY', // ijro havolasi: GET /learn/lessons/:id/video
             progress: enrollment
               ? { watchedSec: p?.watchedSec ?? 0, completed: !!p?.completedAt }

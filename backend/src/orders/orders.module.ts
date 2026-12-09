@@ -29,6 +29,6 @@ import { PaymentsService } from './payments.service.js';
     MockGateway,
     PaymentGateways,
   ],
-  exports: [PaymentsService], // Payme/Click callback'lari shu servisni chaqiradi
+  exports: [PaymentsService, LearnService], // Payme/Click callback'lari PaymentsService'ni, test/fayl darslari LearnService'ni ishlatadi
 })
 export class OrdersModule {}

@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { LessonVideo } from "@/components/lesson-video";
 import { MarkDoneButton } from "@/components/mark-done-button";
 import { ProgressBar } from "@/components/progress-bar";
+import { QuizPlayer } from "@/components/quiz-player";
 import { ReviewForm } from "@/components/review-form";
 import { api } from "@/lib/api";
-import { formatMinutes } from "@/lib/format";
+import { formatFileSize, formatMinutes } from "@/lib/format";
 import { first, isUuid } from "@/lib/search-params";
 import { getLearnCourse, getToken, requireUser } from "@/lib/session";
-import type { MyReview } from "@/lib/types";
+import type { MyReview, StudentQuiz } from "@/lib/types";
 import { btnGhost, btnPrimary, card, container } from "@/lib/ui";
 import { t } from "@/lib/uz";
 
@@ -101,7 +102,7 @@ async function Learn({
                             done ? "bg-good text-white" : "border border-line text-muted"
                           }`}
                         >
-                          {done ? "✓" : l.type === "VIDEO" ? "▶" : "≡"}
+                          {done ? "✓" : { VIDEO: "▶", TEXT: "≡", FILE: "⬇", QUIZ: "?" }[l.type]}
                         </span>
                         <span className="flex-1">{l.title}</span>
                         {done && <span className="sr-only">{t.learn.done}</span>}
@@ -125,6 +126,33 @@ async function Learn({
           ) : (
             <p className={`${card} p-8 text-center text-muted`}>{t.learn.noVideo}</p>
           )
+        ) : active.type === "QUIZ" ? (
+          <QuizSection lessonId={active.id} />
+        ) : active.type === "FILE" ? (
+          <>
+            {active.fileName ? (
+              <div className={`${card} flex flex-wrap items-center justify-between gap-4 p-6`}>
+                <div className="min-w-0">
+                  <p className="break-words text-lg font-bold" data-testid="file-name">{active.fileName}</p>
+                  <p className="text-sm text-muted">
+                    {active.fileSize ? `${t.fileLesson.size}: ${formatFileSize(active.fileSize)} · ` : ""}
+                    {t.fileLesson.downloadHint}
+                  </p>
+                </div>
+                {/* Oddiy havola: fayl oqim bilan yuklab olinadi (Next navigatsiyasi emas) */}
+                <a href={`/api/lesson-file/${active.id}`} download className={btnPrimary}>
+                  ⬇ {t.fileLesson.download}
+                </a>
+              </div>
+            ) : (
+              <p className={`${card} p-8 text-center text-muted`}>{t.fileLesson.noFile}</p>
+            )}
+            {active.progress?.completed ? (
+              <p className="font-semibold text-good">✓ {t.learn.done}</p>
+            ) : (
+              course.progress !== null && <MarkDoneButton lessonId={active.id} />
+            )}
+          </>
         ) : (
           <>
             <article className={`${card} whitespace-pre-wrap p-6 text-lg leading-8`}>{active.content}</article>
@@ -154,4 +182,11 @@ async function MyReviewForm({ courseId }: { courseId: string }) {
   const res = await api<MyReview>(`/my/reviews/${courseId}`, { token: (await getToken()) ?? undefined });
   if (!res.ok || !res.data.canReview) return null;
   return <ReviewForm courseId={courseId} initial={res.data.review} />;
+}
+
+/** Test: savollar server tomonida olinadi (to'g'ri javoblarsiz), topshirishni brauzer BFF orqali qiladi */
+async function QuizSection({ lessonId }: { lessonId: string }) {
+  const res = await api<StudentQuiz>(`/learn/lessons/${lessonId}/quiz`, { token: (await getToken()) ?? undefined });
+  if (!res.ok) return <p className={`${card} p-8 text-center text-muted`}>{res.message}</p>;
+  return <QuizPlayer key={lessonId} lessonId={lessonId} quiz={res.data} />;
 }

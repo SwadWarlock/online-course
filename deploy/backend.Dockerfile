@@ -15,7 +15,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --no-create-home app \
- && mkdir -p /data/video /data/receipts /data/covers && chown -R app /data /app
+ && mkdir -p /data/video /data/receipts /data/covers /data/files && chown -R app /data /app
 COPY --from=build --chown=app /app/package*.json ./
 COPY --from=build --chown=app /app/node_modules ./node_modules
 COPY --from=build --chown=app /app/dist ./dist

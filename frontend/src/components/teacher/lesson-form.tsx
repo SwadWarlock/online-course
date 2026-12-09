@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { tapi } from "@/lib/client-api";
-import type { EditLesson } from "@/lib/types";
+import type { EditLesson, LessonType } from "@/lib/types";
 import { btnGhost, btnPrimary, field } from "@/lib/ui";
 import { useAction } from "@/lib/use-action";
 import { t } from "@/lib/uz";
@@ -12,12 +12,12 @@ type Props =
   | { mode: "create"; moduleId: string; onDone: () => void }
   | { mode: "edit"; lesson: EditLesson; onDone: () => void };
 
-/** Dars qoʻshish yoki tahrirlash. Turi (video/matn) yaratilgandan keyin oʻzgarmaydi. */
+/** Dars qoʻshish yoki tahrirlash. Turi (video/matn/fayl/test) yaratilgandan keyin oʻzgarmaydi. */
 export function LessonForm(props: Props) {
   const editing = props.mode === "edit" ? props.lesson : null;
   const { run, busy, error } = useAction();
   const [title, setTitle] = useState(editing?.title ?? "");
-  const [type, setType] = useState<"VIDEO" | "TEXT">(editing?.type ?? "VIDEO");
+  const [type, setType] = useState<LessonType>(editing?.type ?? "VIDEO");
   const [content, setContent] = useState(editing?.content ?? "");
   const [preview, setPreview] = useState(editing?.isFreePreview ?? false);
 
@@ -51,11 +51,11 @@ export function LessonForm(props: Props) {
       {props.mode === "create" && (
         <fieldset className="space-y-1">
           <legend className="text-sm font-semibold">{t.teacher.lessonType}</legend>
-          <div className="flex gap-4">
-            {(["VIDEO", "TEXT"] as const).map((v) => (
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {(["VIDEO", "TEXT", "FILE", "QUIZ"] as const).map((v) => (
               <label key={v} className="flex items-center gap-2">
                 <input type="radio" name="lesson-type" checked={type === v} onChange={() => setType(v)} />
-                {v === "VIDEO" ? t.teacher.typeVideo : t.teacher.typeText}
+                {{ VIDEO: t.teacher.typeVideo, TEXT: t.teacher.typeText, FILE: t.teacher.typeFile, QUIZ: t.teacher.typeQuiz }[v]}
               </label>
             ))}
           </div>

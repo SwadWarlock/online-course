@@ -11,7 +11,7 @@ export const createCourseSchema = z.object({
   title: z.string().trim().min(5).max(120),
   description: z.string().trim().max(5000).optional(),
   price,
-  language: z.enum(['uz', 'ru', 'en']).default('uz'),
+  language: z.enum(['uz']).default('uz'), // tizim faqat o'zbek tilida
   categoryId: z.uuid().optional(),
 });
 
@@ -20,7 +20,7 @@ export const updateCourseSchema = z
     title: z.string().trim().min(5).max(120),
     description: z.string().trim().max(5000).nullable(),
     price,
-    language: z.enum(['uz', 'ru', 'en']),
+    language: z.enum(['uz']),
     categoryId: z.uuid().nullable(),
   })
   .partial()
@@ -28,10 +28,10 @@ export const updateCourseSchema = z
 
 export const moduleSchema = z.object({ title: z.string().trim().min(2).max(120) });
 
-// MVP: faqat video va matnli darslar. Video fayl keyingi bosqichda ulanadi.
+// Dars turlari: video, matn, fayl (yuklab olinadigan material) va test. Fayl/video/test mazmuni alohida yuklanadi.
 export const createLessonSchema = z.object({
   title: z.string().trim().min(2).max(120),
-  type: z.enum(['VIDEO', 'TEXT']).default('VIDEO'),
+  type: z.enum(['VIDEO', 'TEXT', 'FILE', 'QUIZ']).default('VIDEO'),
   content: z.string().max(50_000).optional(),
   durationSec: z.number().int().min(1).max(86_400).optional(),
   isFreePreview: z.boolean().default(false),

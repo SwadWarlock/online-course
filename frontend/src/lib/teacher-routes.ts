@@ -26,6 +26,8 @@ const ALLOWED: { methods: Method[]; path: RegExp }[] = [
 
   { methods: ["PATCH", "DELETE"], path: new RegExp(`^/lessons/${U}$`, "i") },
   { methods: ["GET", "DELETE"], path: new RegExp(`^/lessons/${U}/video$`, "i") },
+  { methods: ["DELETE"], path: new RegExp(`^/lessons/${U}/file$`, "i") },
+  { methods: ["GET", "PUT"], path: new RegExp(`^/lessons/${U}/quiz$`, "i") },
 
   { methods: ["POST"], path: /^\/payouts$/ },
   { methods: ["GET"], path: /^\/payouts\/mine$/ },

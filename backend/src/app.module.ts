@@ -5,6 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { AuthModule } from './auth/auth.module.js';
 import { CoursesModule } from './courses/courses.module.js';
+import { LessonContentModule } from './lesson-content/lesson-content.module.js';
 import { LedgerModule } from './ledger/ledger.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { OrdersModule } from './orders/orders.module.js';
@@ -33,6 +34,7 @@ import { WalletModule } from './wallet/wallet.module.js';
     WalletModule,
     SubscriptionsModule,
     ReviewsModule,
+    LessonContentModule,
     OrdersModule,
     PayoutsModule,
     MaintenanceModule,

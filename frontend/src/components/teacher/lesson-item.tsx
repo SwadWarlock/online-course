@@ -7,7 +7,9 @@ import type { EditLesson } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 import { t } from "@/lib/uz";
 import { ErrorText } from "./alerts";
+import { FileUploader } from "./file-uploader";
 import { LessonForm } from "./lesson-form";
+import { QuizEditor } from "./quiz-editor";
 import { VideoUploader } from "./video-uploader";
 
 interface Props {
@@ -43,7 +45,7 @@ export function LessonItem({ lesson, moduleId, siblingIds, index, editable }: Pr
     <li className="space-y-2 p-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-soft text-xs text-brand">
-          {lesson.type === "VIDEO" ? "▶" : "≡"}
+          {{ VIDEO: "▶", TEXT: "≡", FILE: "⬇", QUIZ: "?" }[lesson.type]}
         </span>
         <span data-testid="lesson-title" className="min-w-[8rem] flex-1 font-semibold">{lesson.title}</span>
         {lesson.isFreePreview && (
@@ -73,6 +75,8 @@ export function LessonItem({ lesson, moduleId, siblingIds, index, editable }: Pr
       </div>
 
       {lesson.type === "VIDEO" && <VideoUploader lessonId={lesson.id} video={lesson.video} disabled={!editable} />}
+      {lesson.type === "FILE" && <FileUploader lessonId={lesson.id} fileName={lesson.fileName} fileSize={lesson.fileSize} disabled={!editable} />}
+      {lesson.type === "QUIZ" && <QuizEditor lessonId={lesson.id} hasQuiz={lesson.hasQuiz} disabled={!editable} />}
       {lesson.type === "TEXT" && lesson.content && <p className="line-clamp-2 text-sm text-muted">{lesson.content}</p>}
       <ErrorText>{error}</ErrorText>
     </li>

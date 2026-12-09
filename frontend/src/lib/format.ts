@@ -11,6 +11,13 @@ export function formatMinutes(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 60))} ${t.common.min}`;
 }
 
+/** 1536000 → "1,5 MB" (fayl hajmi) */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+}
+
 /**
  * Kirishdan keyin qaytish manzili faqat shu saytning ichki yoʻli boʻlishi kerak.
  * "//evil.com", "/\evil.com" yoki "https://..." kabilar bosh sahifaga almashtiriladi (open redirect himoyasi).

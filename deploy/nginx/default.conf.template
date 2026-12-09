@@ -69,6 +69,16 @@ server {
     proxy_pass http://frontend:3001;
   }
 
+  # ── Dars fayli yuklash (≤ 50 MB)
+  location ~ ^/api/upload/lesson-file/ {
+    client_max_body_size 51m;
+    proxy_request_buffering off;
+    proxy_http_version 1.1;
+    proxy_read_timeout 600s;
+    proxy_send_timeout 600s;
+    proxy_pass http://frontend:3001;
+  }
+
   # ── Kirish (telefon / kod): qo'shimcha cheklov
   location /api/auth/ {
     limit_req zone=auth burst=10 nodelay;

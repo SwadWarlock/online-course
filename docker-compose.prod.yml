@@ -60,10 +60,12 @@ services:
       TRUST_PROXY: "2" # nginx + sayt (ikkita ishonchli proksi)
       VIDEO_ACCEL_PREFIX: /_video
       COVERS_DIR: /data/covers
+      LESSON_FILES_DIR: /data/files
     volumes:
       - video:/data/video
       - receipts:/data/receipts
       - covers:/data/covers
+      - lessonfiles:/data/files
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -109,3 +111,4 @@ volumes:
   video:
   receipts:
   covers:
+  lessonfiles:

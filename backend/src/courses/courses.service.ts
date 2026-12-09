@@ -21,6 +21,8 @@ const isPrismaError = (err: unknown, code: string): err is PrismaErr =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === code;
 
 /** Tahrirlash mumkin bo'lgan holatlar: ko'rib chiqish paytida kontent o'zgarmaydi. */
+import { LessonContentService } from '../lesson-content/lesson-content.service.js';
+import { parseStoredQuiz } from '../lesson-content/quiz.js';
 import { coverUrl } from './cover-image.js';
 
 const EDITABLE: CourseStatus[] = ['DRAFT', 'PUBLISHED'];
@@ -53,6 +55,9 @@ export function lessonView(l: Lesson) {
     durationSec: l.durationSec,
     videoAssetId: l.videoAssetId,
     isFreePreview: l.isFreePreview,
+    fileName: l.fileName,
+    fileSize: l.fileSize,
+    hasQuiz: parseStoredQuiz(l.quiz) !== null,
   };
 }
 
@@ -62,6 +67,7 @@ export class CoursesService {
     private readonly prisma: PrismaService,
     private readonly notifier: TelegramNotifier,
     private readonly videoStorage: VideoStorage,
+    private readonly lessonContent: LessonContentService,
   ) {}
 
   // ───────── Kurs ─────────
@@ -193,6 +199,14 @@ export class CoursesService {
       take: 10,
     });
     for (const l of notReady) problems.push(`«${l.title}» darsida tayyor video yo‘q`);
+    const extra = await this.prisma.lesson.findMany({
+      where: { module: { courseId }, type: { in: ['FILE', 'QUIZ'] } },
+      select: { title: true, type: true, fileKey: true, quiz: true },
+    });
+    for (const l of extra) {
+      if (l.type === 'FILE' && !l.fileKey) problems.push(`«${l.title}» darsida fayl yuklanmagan`);
+      if (l.type === 'QUIZ' && !parseStoredQuiz(l.quiz)) problems.push(`«${l.title}» testida savollar yo‘q`);
+    }
     if (problems.length) {
       throw new UnprocessableEntityException({ message: problems });
     }
@@ -247,8 +261,10 @@ export class CoursesService {
       where: { lesson: { moduleId } },
       select: { id: true },
     });
+    const files = await this.prisma.lesson.findMany({ where: { moduleId, fileKey: { not: null } }, select: { fileKey: true } });
     await this.prisma.module.delete({ where: { id: moduleId } }); // darslar va video yozuvlari cascade
     await Promise.all(videos.map((v) => this.videoStorage.deleteAsset(v.id)));
+    await Promise.all(files.map((f) => this.lessonContent.dropFile(f.fileKey!)));
   }
 
   async reorderModules(teacherId: string, courseId: string, ids: string[]) {
@@ -278,7 +294,7 @@ export class CoursesService {
     moduleId: string,
     input: {
       title: string;
-      type: 'VIDEO' | 'TEXT';
+      type: 'VIDEO' | 'TEXT' | 'FILE' | 'QUIZ';
       content?: string;
       durationSec?: number;
       isFreePreview: boolean;
@@ -315,8 +331,10 @@ export class CoursesService {
   async deleteLesson(teacherId: string, lessonId: string) {
     await this.editableLesson(teacherId, lessonId);
     const video = await this.prisma.videoAsset.findUnique({ where: { lessonId } });
+    const file = await this.prisma.lesson.findUnique({ where: { id: lessonId }, select: { fileKey: true } });
     await this.prisma.lesson.delete({ where: { id: lessonId } }); // video yozuvi cascade
     if (video) await this.videoStorage.deleteAsset(video.id);
+    if (file?.fileKey) await this.lessonContent.dropFile(file.fileKey);
   }
 
   async reorderLessons(teacherId: string, moduleId: string, ids: string[]) {

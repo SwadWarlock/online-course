@@ -29,13 +29,14 @@ model User {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  teacher     TeacherProfile?
-  orders      Order[]
-  enrollments Enrollment[]
-  progress    LessonProgress[]
-  reviews     Review[]
-  topUps      TopUp[]
-  wallet      LedgerAccount?
+  teacher      TeacherProfile?
+  orders       Order[]
+  enrollments  Enrollment[]
+  progress     LessonProgress[]
+  quizAttempts QuizAttempt[]
+  reviews      Review[]
+  topUps       TopUp[]
+  wallet       LedgerAccount?
 
   @@map("users")
 }
@@ -166,12 +167,16 @@ model Lesson {
   videoAssetId  String? // video xizmatidagi (Bunny/Mux) identifikator
   durationSec   Int?
   content       String? // matnli dars
-  fileUrl       String?
+  fileKey       String? // FILE darsi: serverdagi fayl nomi (uuid.bin)
+  fileName      String? // FILE darsi: yuklab olishda ko'rinadigan nom
+  fileSize      Int?
+  quiz          Json? // QUIZ darsi: savollar va to'g'ri javoblar (faqat server ko'radi)
   isFreePreview Boolean    @default(false)
 
   module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress LessonProgress[]
   video    VideoAsset?
+  attempts QuizAttempt[]
 
   @@unique([moduleId, position])
   @@map("lessons")
@@ -482,4 +487,23 @@ model RevokedRefreshFamily {
 
   @@index([expiresAt])
   @@map("revoked_refresh_families")
+}
+
+/**
+ * Test urinishi: har urinish saqlanadi (o'quvchi qayta topshirishi mumkin)
+ */
+model QuizAttempt {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  lessonId     String   @db.Uuid
+  scorePercent Int
+  passed       Boolean
+  answers      Json
+  createdAt    DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId, createdAt])
+  @@map("quiz_attempts")
 }

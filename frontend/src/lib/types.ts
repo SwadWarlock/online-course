@@ -78,10 +78,15 @@ export interface MyCourse {
   progress: Progress;
 }
 
+export type LessonType = "VIDEO" | "TEXT" | "FILE" | "QUIZ";
+
 export interface LearnLesson {
   id: string;
   title: string;
-  type: "VIDEO" | "TEXT" | "FILE" | "QUIZ";
+  type: LessonType;
+  fileName: string | null;
+  fileSize: number | null;
+  hasQuiz: boolean;
   position: number;
   content: string | null;
   durationSec: number | null;
@@ -138,7 +143,10 @@ export interface TeacherCourse {
 export interface EditLesson {
   id: string;
   title: string;
-  type: "VIDEO" | "TEXT";
+  type: LessonType;
+  fileName: string | null;
+  fileSize: number | null;
+  hasQuiz: boolean;
   position: number;
   content: string | null;
   durationSec: number | null;
@@ -267,4 +275,30 @@ export interface AdminReviewRow {
   phone: string;
   course: string;
   slug: string;
+}
+
+// ───────── Test darslari ─────────
+
+export interface StudentQuiz {
+  passPercent: number;
+  questions: { id: string; text: string; options: { id: string; text: string }[] }[];
+  canAttempt: boolean;
+  attempts: { scorePercent: number; passed: boolean; createdAt: string }[];
+  bestPercent: number;
+  passed: boolean;
+}
+
+export interface QuizResult {
+  scorePercent: number;
+  passed: boolean;
+  correctCount: number;
+  total: number;
+  passPercent: number;
+  results: { questionId: string; correct: boolean }[];
+  correctOptionIds?: Record<string, string>;
+}
+
+export interface TeacherQuiz {
+  passPercent: number;
+  questions: { text: string; options: { text: string }[]; correctIndex: number }[];
 }
