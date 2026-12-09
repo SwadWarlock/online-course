@@ -153,7 +153,7 @@ export interface EditLesson {
   content: string | null;
   durationSec: number | null;
   isFreePreview: boolean;
-  video: { status: VideoStatus; error: string | null } | null;
+  video: { status: VideoStatus; error: string | null; queueAhead: number | null } | null;
 }
 
 export interface EditCourse extends TeacherCourse {

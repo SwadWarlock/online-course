@@ -229,6 +229,8 @@ export const t = {
     videoReady: "Video tayyor",
     videoFailed: "Video qayta ishlanmadi",
     videoTooBig: "Fayl 2 GB dan katta",
+    videoQueue: "navbatda: oldinda {n} ta video",
+    videoResumeHint: "Yuklash uzilsa, shu faylni qayta tanlang: qolgan joyidan davom etadi.",
     videoNotVideo: "Faqat video fayl yuklang",
     // Nashr
     publishTitle: "Nashr",

@@ -87,6 +87,7 @@ export class VideoTranscoder {
       const kbps = bitrateFor(h);
       const args = [
         '-y',
+        '-threads', String(this.config.ffmpegThreads),
         '-i', sourcePath,
         '-map', '0:v:0',
         '-map', '0:a:0?',

@@ -82,8 +82,8 @@ Zaxirani **boshqa serverga** ko'chiring va tiklashni sinab ko'ring.
 
 ## Ma'lum cheklovlar
 
-- Katta video yuklash (taxminan 5 daqiqadan uzoq): Node'ning standart so'rov muddati (`requestTimeout`) tufayli uzilishi mumkin. Sekin ulanishda yuklash to'xtasa, kichikroq fayl yoki tezroq tarmoq kerak. Keyingi ish: bo'laklab (resumable) yuklash.
+- Video bo'laklab (8 MB) yuklanadi: tarmoq uzilsa avtomatik qayta uriniladi, sahifa yopilsa shu faylni qayta tanlab davom ettiriladi. Tashlab ketilgan sessiyalar 24 soatdan keyin tozalanadi.
 - Sayt build paytida backendga ulana olmasa, bosh sahifa katalogi birinchi daqiqada bo'sh ko'rinishi mumkin (keyin o'zi yangilanadi).
-- ffmpeg video o'tkazishi serverda CPU'ni band qiladi: bir vaqtda bitta video. Ko'p ustoz bo'lsa alohida ishchi serveri kerak.
+- ffmpeg video o'tkazishi CPU'ni band qiladi: standart bir vaqtda bitta video. Server kuchli bo'lsa `VIDEO_CONCURRENCY` (eng ko'pi yadrolar/2) ni oshiring; navbat bazada, ustoz panelida navbat o'rni ko'rinadi.
 - Payme/Click/Uzum hali ulanmagan: to'lov karta orqali (hamyon).
 - `SITE_URL` avtomatik `https://DOMAIN` qilib qo'yiladi (sitemap, canonical, ijtimoiy tarmoq kartochkasi).

@@ -1,10 +1,12 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
   Header,
   HttpCode,
   Param,
+  Post,
   Put,
   Query,
   Req,
@@ -12,11 +14,12 @@ import {
 } from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { CoursePolicy } from '../courses/courses.policy.js';
 import type { User } from '../generated/prisma/client.js';
+import { VideoUploadService } from './video-upload.service.js';
 import { VideoService } from './video.service.js';
 
 const idSchema = z.uuid();
@@ -115,5 +118,53 @@ export class VideoDeliveryController {
     @Query({ schema: tokenSchema }) q: z.infer<typeof tokenSchema>,
   ) {
     return this.video.key(assetId, q.token);
+  }
+}
+
+// ───────── Ustoz: bo'laklab yuklash ─────────
+
+const uploadStartSchema = z.object({
+  size: z.number().int().min(1),
+  fileName: z.string().trim().min(1).max(200),
+});
+const offsetSchema = z.object({ offset: z.coerce.number().int().min(0) });
+
+@Controller('lessons/:id/video/uploads')
+@Can(CoursePolicy, 'teach')
+export class LessonVideoUploadController {
+  constructor(private readonly uploads: VideoUploadService) {}
+
+  /** Sessiya boshlash: `{uploadId, chunkSize}`. Keyin har bo'lak `PUT .../:uploadId?offset=N` (tana — xom baytlar). */
+  @Post()
+  start(@CurrentUser('id') uid: string, @Param('id', { schema: idSchema }) id: string, @Body({ schema: uploadStartSchema }) b: z.infer<typeof uploadStartSchema>) {
+    return this.uploads.start(uid, id, b);
+  }
+
+  @Get(':uploadId')
+  status(@CurrentUser('id') uid: string, @Param('id', { schema: idSchema }) id: string, @Param('uploadId', { schema: idSchema }) uploadId: string) {
+    return this.uploads.status(uid, id, uploadId);
+  }
+
+  @Put(':uploadId')
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  chunk(
+    @CurrentUser('id') uid: string,
+    @Param('id', { schema: idSchema }) id: string,
+    @Param('uploadId', { schema: idSchema }) uploadId: string,
+    @Query({ schema: offsetSchema }) q: z.infer<typeof offsetSchema>,
+    @Req() req: Request,
+  ) {
+    return this.uploads.chunk(uid, id, uploadId, q.offset, req);
+  }
+
+  @Post(':uploadId/complete')
+  @HttpCode(202)
+  complete(@CurrentUser('id') uid: string, @Param('id', { schema: idSchema }) id: string, @Param('uploadId', { schema: idSchema }) uploadId: string) {
+    return this.uploads.complete(uid, id, uploadId);
+  }
+
+  @Delete(':uploadId')
+  abort(@CurrentUser('id') uid: string, @Param('id', { schema: idSchema }) id: string, @Param('uploadId', { schema: idSchema }) uploadId: string) {
+    return this.uploads.abort(uid, id, uploadId);
   }
 }

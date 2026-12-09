@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ClientApiError, errorText, tapi } from "@/lib/client-api";
+import { chunkedUpload } from "@/lib/chunked-upload";
+import { errorText, tapi } from "@/lib/client-api";
+import { localSessionStore, videoTransport } from "@/lib/video-transport";
 import type { VideoStatus } from "@/lib/types";
 import { btnGhost } from "@/lib/ui";
 import { useAction } from "@/lib/use-action";
@@ -14,19 +16,8 @@ const POLL_MS = 3000;
 
 interface Props {
   lessonId: string;
-  video: { status: VideoStatus; error: string | null } | null;
+  video: { status: VideoStatus; error: string | null; queueAhead?: number | null } | null;
   disabled?: boolean;
-}
-
-function parseMessages(text: string): string[] {
-  try {
-    const m = (JSON.parse(text) as { message?: unknown }).message;
-    if (Array.isArray(m)) return m.map(String);
-    if (typeof m === "string") return [m];
-  } catch {
-    /* JSON emas */
-  }
-  return [t.common.error];
 }
 
 /**
@@ -38,7 +29,7 @@ export function VideoUploader({ lessonId, video, disabled = false }: Props) {
   const { run, busy: removing, error: removeError } = useAction();
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const xhrRef = useRef<XMLHttpRequest | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const processing = video?.status === "UPLOADED" || video?.status === "PROCESSING";
@@ -49,7 +40,7 @@ export function VideoUploader({ lessonId, video, disabled = false }: Props) {
   }, [processing, router]);
 
   // Sahifadan ketilsa yuklash toʻxtatiladi
-  useEffect(() => () => xhrRef.current?.abort(), []);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   async function upload(file: File) {
     setError(null);
@@ -57,26 +48,20 @@ export function VideoUploader({ lessonId, video, disabled = false }: Props) {
     if (file.size > MAX_BYTES) return setError(t.teacher.videoTooBig);
 
     setProgress(0);
+    const ctl = new AbortController();
+    abortRef.current = ctl;
     try {
-      // Yuklash proxy'dan chetda: avval tugagan access tokenni yangilab olamiz
-      await fetch("/api/session");
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhrRef.current = xhr;
-        xhr.open("PUT", `/api/upload/lesson-video/${lessonId}`);
-        xhr.setRequestHeader("content-type", "application/octet-stream");
-        xhr.upload.onprogress = (e) => e.lengthComputable && setProgress(Math.round((e.loaded / e.total) * 100));
-        xhr.onload = () =>
-          xhr.status === 202 ? resolve() : reject(new ClientApiError(xhr.status, parseMessages(xhr.responseText)));
-        xhr.onerror = () => reject(new Error(t.common.error));
-        xhr.onabort = () => reject(new DOMException("abort", "AbortError"));
-        xhr.send(file);
+      // Bo'laklab yuklash: uzilsa shu faylni qayta tanlang, qolgan joyidan davom etadi
+      await chunkedUpload(videoTransport(lessonId), file, {
+        store: localSessionStore(lessonId),
+        onProgress: (f) => setProgress(Math.round(f * 100)),
+        signal: ctl.signal,
       });
       router.refresh();
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) setError(errorText(e));
     } finally {
-      xhrRef.current = null;
+      abortRef.current = null;
       setProgress(null);
       if (inputRef.current) inputRef.current.value = "";
     }
@@ -91,6 +76,7 @@ export function VideoUploader({ lessonId, video, disabled = false }: Props) {
         FAILED: t.teacher.videoFailed,
       }[video.status]
     : t.teacher.videoNone;
+  const queued = video?.status === "UPLOADED" && typeof video.queueAhead === "number" && video.queueAhead > 0;
   const tone = video?.status === "READY" ? "text-good" : video?.status === "FAILED" ? "text-bad" : "text-muted";
 
   return (
@@ -99,6 +85,7 @@ export function VideoUploader({ lessonId, video, disabled = false }: Props) {
         <span className={`text-sm font-semibold ${tone}`} aria-live="polite">
           {video?.status === "READY" ? "✓ " : ""}
           {statusText}
+          {queued && ` · ${t.teacher.videoQueue.replace("{n}", String(video!.queueAhead))}`}
         </span>
 
         {!disabled && !uploading && (
@@ -128,6 +115,8 @@ export function VideoUploader({ lessonId, video, disabled = false }: Props) {
         />
       </div>
 
+      {!disabled && !uploading && !processing && <p className="text-xs text-muted">{t.teacher.videoResumeHint}</p>}
+
       {uploading && (
         <div className="space-y-1">
           <div className="flex items-center gap-3">
@@ -144,7 +133,7 @@ export function VideoUploader({ lessonId, video, disabled = false }: Props) {
             <span className="w-24 text-right text-sm tabular-nums">
               {progress === 100 ? t.teacher.videoProcessing : `${t.teacher.uploading} ${progress}%`}
             </span>
-            <button type="button" className="text-sm text-muted underline" onClick={() => xhrRef.current?.abort()}>
+            <button type="button" className="text-sm text-muted underline" onClick={() => abortRef.current?.abort()}>
               {t.teacher.cancelUpload}
             </button>
           </div>

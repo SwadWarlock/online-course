@@ -153,7 +153,7 @@ describe.skipIf(!ffmpegOk)('Video: yuklash, HLS, shifrlash, himoya (e2e)', () =>
 
     // ustoz paneli: kurs ko'rinishida har darsning video holati
     const detail = await request(server()).get(`/courses/${course.id}`).set(teacher.auth).expect(200);
-    expect(detail.body.modules[0].lessons[0].video).toEqual({ status: 'READY', error: null });
+    expect(detail.body.modules[0].lessons[0].video).toEqual({ status: 'READY', error: null, queueAhead: null });
 
     const row = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id } });
     expect(row.videoAssetId).toBe(assetId);

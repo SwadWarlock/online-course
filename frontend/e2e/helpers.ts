@@ -1,4 +1,8 @@
 import { expect, type APIRequestContext, type BrowserContext } from "@playwright/test";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 export const BACKEND = process.env.BACKEND_URL ?? "http://localhost:3000";
 export const FRONTEND = process.env.FRONTEND_URL ?? "http://localhost:3001";
@@ -102,4 +106,16 @@ export async function publishTestCourse(request: APIRequestContext, price = 10_0
   const me = await request.get(`${BACKEND}/teachers/me`, { headers });
   const { referralCode } = (await me.json()) as { referralCode: string };
   return { id: course.id, slug: course.slug, title, referralCode };
+}
+
+/** 3 soniyalik haqiqiy video (ffmpeg) */
+export function makeSampleVideo(): { file: string; bytes: Buffer } {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), "kh-e2e-")), "sample.mp4");
+  const r = spawnSync("ffmpeg", [
+    "-y", "-f", "lavfi", "-i", "testsrc=duration=3:size=640x360:rate=24",
+    "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", file,
+  ]);
+  if (r.status !== 0) throw new Error("ffmpeg ishlamadi: sinov videosi yaratilmadi");
+  return { file, bytes: readFileSync(file) };
 }

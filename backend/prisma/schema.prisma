@@ -528,3 +528,20 @@ model Certificate {
   @@index([userId])
   @@map("certificates")
 }
+
+/**
+ * Bo'laklab (davom ettiriladigan) video yuklash sessiyasi. id — kelajakdagi video yozuvining id si; fayl _incoming/<id>.src.
+ */
+model VideoUpload {
+  id        String   @id @default(uuid()) @db.Uuid
+  lessonId  String   @unique @db.Uuid // bitta darsga bitta faol sessiya
+  teacherId String   @db.Uuid
+  fileName  String
+  size      BigInt
+  received  BigInt   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
+  @@map("video_uploads")
+}

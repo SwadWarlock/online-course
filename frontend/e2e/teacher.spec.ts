@@ -1,25 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { t } from "../src/lib/uz";
-import { BACKEND, DEMO, FRONTEND, adminApi, devLogin, signIn, userId } from "./helpers";
+import { BACKEND, DEMO, FRONTEND, adminApi, devLogin, makeSampleVideo, signIn, userId } from "./helpers";
 
 const BIO = "Men 8 yildan beri dasturlash va maʼlumotlar tahlilidan dars beraman.";
 const DESCRIPTION = "Bu kursda noldan boshlab amaliy loyihalar orqali Python dasturlash tilini oʻrganasiz va birinchi ishingizni topasiz.";
-
-/** 3 soniyalik haqiqiy video (ffmpeg) */
-function makeSampleVideo(): { file: string; bytes: Buffer } {
-  const file = path.join(mkdtempSync(path.join(tmpdir(), "kh-e2e-")), "sample.mp4");
-  const r = spawnSync("ffmpeg", [
-    "-y", "-f", "lavfi", "-i", "testsrc=duration=3:size=640x360:rate=24",
-    "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
-    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", file,
-  ]);
-  if (r.status !== 0) throw new Error("ffmpeg ishlamadi: sinov videosi yaratilmadi");
-  return { file, bytes: readFileSync(file) };
-}
 
 test.describe("Ustozlikka ariza", () => {
   test("yangi oʻquvchi ariza beradi → admin tasdiqlaydi → panel ochiladi", async ({ page, context, request }) => {

@@ -86,41 +86,7 @@ export class VideoService {
       await pipeline(req, limiter, createWriteStream(dest));
       if (limiter.bytes === 0) throw new BadRequestException('Fayl bo‘sh');
 
-      const info = await this.transcoder.probe(dest).catch(() => {
-        throw new BadRequestException('Fayl video emas yoki buzilgan');
-      });
-      if (info.durationSec > this.config.maxDurationSec) {
-        throw new BadRequestException(
-          `Video juda uzun (eng ko‘pi ${Math.round(this.config.maxDurationSec / 60)} daqiqa)`,
-        );
-      }
-
-      const previous = lesson.video;
-      try {
-        await this.prisma.$transaction(async (tx) => {
-          if (previous) await tx.videoAsset.delete({ where: { id: previous.id } });
-          await tx.videoAsset.create({
-            data: {
-              id: assetId,
-              lessonId,
-              sourceBytes: BigInt(limiter.bytes),
-              durationSec: info.durationSec,
-              width: info.width,
-              height: info.height,
-            },
-          });
-          await tx.lesson.update({ where: { id: lessonId }, data: { videoAssetId: null } });
-        });
-      } catch (err) {
-        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-          throw new ConflictException('Shu dars uchun boshqa video yuklanmoqda');
-        }
-        throw err;
-      }
-      if (previous) await this.storage.deleteAsset(previous.id);
-
-      this.processor.kick();
-      return { assetId, status: 'UPLOADED' as const, durationSec: info.durationSec };
+      return await this.finalize(lessonId, lesson.video, assetId, dest, limiter.bytes);
     } catch (err) {
       await rm(dest, { force: true }).catch(() => undefined);
       if (err instanceof Error && !('getStatus' in err) && (err as NodeJS.ErrnoException).code === 'ERR_STREAM_PREMATURE_CLOSE') {
@@ -128,6 +94,53 @@ export class VideoService {
       }
       throw err;
     }
+  }
+
+  /**
+   * Yuklangan fayl diskda tayyor bo'lgach: video ekanini tekshiradi, yozuv yaratadi va o'tkazish navbatiga qo'yadi.
+   * Oddiy va bo'laklab yuklash ikkalasi ham shu yerga keladi. Xato bo'lsa chaqiruvchi faylni o'chiradi.
+   */
+  async finalize(
+    lessonId: string,
+    previous: { id: string } | null,
+    assetId: string,
+    dest: string,
+    bytes: number,
+  ) {
+    const info = await this.transcoder.probe(dest).catch(() => {
+      throw new BadRequestException('Fayl video emas yoki buzilgan');
+    });
+    if (info.durationSec > this.config.maxDurationSec) {
+      throw new BadRequestException(
+        `Video juda uzun (eng ko‘pi ${Math.round(this.config.maxDurationSec / 60)} daqiqa)`,
+      );
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        if (previous) await tx.videoAsset.delete({ where: { id: previous.id } });
+        await tx.videoAsset.create({
+          data: {
+            id: assetId,
+            lessonId,
+            sourceBytes: BigInt(bytes),
+            durationSec: info.durationSec,
+            width: info.width,
+            height: info.height,
+          },
+        });
+        await tx.lesson.update({ where: { id: lessonId }, data: { videoAssetId: null } });
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException('Shu dars uchun boshqa video yuklanmoqda');
+      }
+      throw err;
+    }
+    if (previous) await this.storage.deleteAsset(previous.id);
+
+    this.processor.kick();
+    return { assetId, status: 'UPLOADED' as const, durationSec: info.durationSec };
   }
 
   async status(teacherId: string, lessonId: string) {
@@ -138,8 +151,14 @@ export class VideoService {
     if (!lesson) throw new NotFoundException('Dars topilmadi');
     const v = lesson.video;
     if (!v) return { status: 'NONE' as const };
+    // Navbat: o'zidan oldin kelgan, hali tugamagan videolar soni (0 = navbat sizniki yoki ishlanmoqda)
+    const ahead =
+      v.status === 'UPLOADED'
+        ? await this.prisma.videoAsset.count({ where: { status: { in: ['UPLOADED', 'PROCESSING'] }, createdAt: { lt: v.createdAt } } })
+        : 0;
     return {
       status: v.status,
+      queueAhead: v.status === 'UPLOADED' ? ahead : null,
       assetId: v.id,
       durationSec: v.durationSec,
       renditions: v.renditions ? v.renditions.split(',').map(Number) : [],

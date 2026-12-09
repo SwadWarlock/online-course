@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 
 @Injectable()
@@ -23,6 +24,12 @@ export class VideoConfig implements OnModuleInit {
 
   get maxUploadBytes(): number {
     return this.int('VIDEO_MAX_UPLOAD_MB', 2048) * 1024 * 1024;
+  }
+
+  /** Bo'laklab yuklashda bir bo'lak hajmi (bayt). Standart 8 MB; testlarda kichraytiriladi. */
+  get chunkBytes(): number {
+    const n = Number.parseInt(this.config.get<string>('VIDEO_CHUNK_BYTES') ?? '', 10);
+    return Number.isFinite(n) && n >= 4096 ? n : 8 * 1024 * 1024;
   }
 
   get maxDurationSec(): number {
@@ -50,6 +57,20 @@ export class VideoConfig implements OnModuleInit {
   get accelPrefix(): string | undefined {
     const p = (this.config.get<string>('VIDEO_ACCEL_PREFIX') ?? '').trim();
     return /^\/[A-Za-z0-9_-]+$/.test(p) ? p : undefined;
+  }
+
+  /**
+   * Bir vaqtda nechta video o'tkaziladi. Standart 1: ffmpeg CPU'ni to'ldiradi. Server kuchli bo'lsa
+   * oshiring (eng ko'pi yadrolar soni / 2). Har ffmpeg o'ziga tegishli yadrolar bilan cheklanadi.
+   */
+  get concurrency(): number {
+    const max = Math.max(1, Math.floor(availableParallelism() / 2));
+    return Math.min(this.int('VIDEO_CONCURRENCY', 1), max);
+  }
+
+  /** Har bir ffmpeg uchun oqimlar soni: yadrolar parallel ishlar o'rtasida teng bo'linadi */
+  get ffmpegThreads(): number {
+    return Math.max(1, Math.floor(availableParallelism() / this.concurrency));
   }
 
   get ffmpeg(): string {

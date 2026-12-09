@@ -109,8 +109,9 @@ Tashqi video xizmatsiz, o'zimizning serverda: yuklash → tekshirish → HLS →
 
 **Ustoz** (rol `TEACHER`, faqat o'z kursi):
 - `PUT /lessons/:id/video` — tanasi to'g'ridan-to'g'ri fayl (`Content-Type: application/octet-stream`), oqim sifatida qabul qilinadi (xotiraga yig'ilmaydi). Javob 202. Asl fayl `ffprobe` bilan tekshiriladi (Content-Type ga ishonilmaydi), `VIDEO_MAX_UPLOAD_MB` va `VIDEO_MAX_DURATION_MIN` dan oshsa rad etiladi.
-- `GET /lessons/:id/video` — holat: `UPLOADED` → `PROCESSING` → `READY` / `FAILED`. `DELETE /lessons/:id/video`. Qayta yuklash eskisini almashtiradi va fayllarini o'chiradi.
-- Fonda 360p/720p (`VIDEO_RENDITIONS`, asl balandlikdan oshmaydi) HLS ga o'tkaziladi, segmentlar **AES-128** bilan shifrlanadi. Navbat bazada saqlanadi (server qayta ishga tushsa davom etadi), bir vaqtda bitta video.
+- **Bo'laklab (davom ettiriladigan) yuklash** — sayt shundan foydalanadi: `POST /lessons/:id/video/uploads {size, fileName}` → `{uploadId, chunkSize}`; har bo'lak `PUT .../uploads/:uploadId?offset=N` (tana — xom baytlar; `offset` serverdagi `received` ga teng bo'lishi shart, aks holda 409 va haqiqiy `received` qaytadi); `GET .../uploads/:uploadId` — qabul qilingan bayt (davom etish uchun); `POST .../:uploadId/complete` — tekshirish va navbatga qo'yish (202); `DELETE` — bekor qilish. Tashlab ketilgan sessiyalar 24 soatdan keyin tozalanadi. Bo'lak hajmi 8 MB.
+- `GET /lessons/:id/video` — holat: `UPLOADED` → `PROCESSING` → `READY` / `FAILED` (navbatda turgan bo'lsa `queueAhead`). `DELETE /lessons/:id/video`. Qayta yuklash eskisini almashtiradi va fayllarini o'chiradi.
+- Fonda 360p/720p (`VIDEO_RENDITIONS`, asl balandlikdan oshmaydi) HLS ga o'tkaziladi, segmentlar **AES-128** bilan shifrlanadi. Navbat bazada saqlanadi (server qayta ishga tushsa davom etadi); bir vaqtda `VIDEO_CONCURRENCY` ta video (standart 1), ish davomida har daqiqa «tirik» belgisi yoziladi.
 - Kursni ko'rib chiqishga yuborishda har bir video darsda tayyor (`READY`) video bo'lishi shart.
 
 **O'quvchi:** `GET /learn/lessons/:lessonId/video` → `{playlistUrl, expiresAt}`. Ruxsat: sotib olgan, kurs ustozi, admin yoki e'lon qilingan kursdagi bepul ko'rish darsi. Havola `VIDEO_TOKEN_TTL_MIN` (360) daqiqa amal qiladi. Pleyer (hls.js / Safari) `playlistUrl` ni ochadi; pleylistlar, segmentlar va kalit shu token bilan olinadi (`/video/:id/hls/*`, `/video/:id/key`).

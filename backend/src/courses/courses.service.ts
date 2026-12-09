@@ -122,13 +122,27 @@ export class CoursesService {
           include: {
             lessons: {
               orderBy: { position: 'asc' },
-              include: { video: { select: { status: true, error: true } } }, // ustoz paneli uchun
+              include: { video: { select: { status: true, error: true, createdAt: true } } }, // ustoz paneli uchun
             },
           },
         },
       },
     });
     if (!course) throw new NotFoundException('Kurs topilmadi');
+
+    // Navbatdagi (UPLOADED) videolar uchun oldinda nechta tugamagan video borligi
+    const queue = new Map<string, number>();
+    for (const l of course.modules.flatMap((m) => m.lessons)) {
+      if (l.video?.status === 'UPLOADED') {
+        queue.set(
+          l.id,
+          await this.prisma.videoAsset.count({
+            where: { status: { in: ['UPLOADED', 'PROCESSING'] }, createdAt: { lt: l.video.createdAt } },
+          }),
+        );
+      }
+    }
+
     return {
       ...courseView(course),
       modules: course.modules.map((m) => ({
@@ -137,7 +151,14 @@ export class CoursesService {
         position: m.position,
         lessons: m.lessons.map((l) => ({
           ...lessonView(l),
-          video: l.video ? { status: l.video.status, error: l.video.status === 'FAILED' ? l.video.error : null } : null,
+          video: l.video
+            ? {
+                status: l.video.status,
+                error: l.video.status === 'FAILED' ? l.video.error : null,
+                // Navbatda turgan video: oldinda nechta tugamagan video bor
+                queueAhead: l.video.status === 'UPLOADED' ? (queue.get(l.id) ?? 0) : null,
+              }
+            : null,
         })),
       })),
     };
