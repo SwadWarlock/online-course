@@ -9,7 +9,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 const ALLOWED: { methods: Method[]; path: RegExp }[] = [
   { methods: ["POST"], path: /^\/teachers\/apply$/ },
-  { methods: ["GET"], path: /^\/teachers\/me$/ },
+  { methods: ["GET", "PATCH"], path: /^\/teachers\/me$/ },
   { methods: ["GET"], path: /^\/teachers\/me\/earnings$/ },
   { methods: ["GET", "POST"], path: /^\/teachers\/me\/subscription$/ },
 

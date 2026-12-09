@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ const applySchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   bio: z.string().trim().min(20, 'Kamida 20 belgi').max(2000),
 });
+const updateBioSchema = z.object({ bio: z.string().trim().min(20, 'Kamida 20 belgi').max(2000) });
 const rejectSchema = z.object({ reason: z.string().trim().max(500).optional() });
 const listSchema = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING'),
@@ -35,6 +36,13 @@ export class TeachersController {
   @Can.Anyone()
   me(@CurrentUser('id') userId: string) {
     return this.teachers.getOwn(userId);
+  }
+
+  /** Tasdiqlangan ustoz o'z tanishtiruvini (bio) yangilaydi: kurs sahifasida ko'rinadi */
+  @Patch('me')
+  @Can.Anyone()
+  updateBio(@CurrentUser('id') userId: string, @Body({ schema: updateBioSchema }) b: z.infer<typeof updateBioSchema>) {
+    return this.teachers.updateBio(userId, b.bio);
   }
 }
 

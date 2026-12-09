@@ -45,6 +45,9 @@ export async function UserMenu() {
       >
         {t.nav.myCourses}
       </Link>
+      <Link href="/profil" className={secondary}>
+        {t.nav.profile}
+      </Link>
       <LogoutButton />
     </div>
   );

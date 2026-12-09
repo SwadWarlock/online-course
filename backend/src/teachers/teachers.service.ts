@@ -87,6 +87,13 @@ export class TeachersService {
     };
   }
 
+  /** Faqat tasdiqlangan ustoz tanishtiruvini o'zgartira oladi (kutilayotgan/rad etilgan ariza matni arizani o'zgartirib yuboradi) */
+  async updateBio(userId: string, bio: string) {
+    const res = await this.prisma.teacherProfile.updateMany({ where: { userId, status: 'APPROVED' }, data: { bio } });
+    if (res.count === 0) throw new NotFoundException('Ustoz profili topilmadi');
+    return this.getOwn(userId);
+  }
+
   // ───────── Admin ─────────
 
   async listForAdmin(status: TeacherStatus, limit: number) {

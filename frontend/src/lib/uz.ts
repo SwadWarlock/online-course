@@ -15,6 +15,7 @@ export const t = {
     becomeTeacher: "Ustoz boʻling",
     adminPanel: "Admin paneli",
     wallet: "Hamyon",
+    profile: "Profil",
   },
 
   home: {
@@ -353,6 +354,19 @@ export const t = {
     categoryAdded: "Qoʻshildi",
   },
 
+  profile: {
+    title: "Profil",
+    phone: "Telefon raqam",
+    phoneHint: "Telefon raqam Telegram orqali tasdiqlangan, oʻzgartirib boʻlmaydi.",
+    name: "Ismingiz",
+    nameHint: "Sharhlarda faqat ismingizning birinchi soʻzi koʻrinadi.",
+    save: "Saqlash",
+    saved: "Saqlandi",
+    teacherTitle: "Ustoz tanishtiruvi",
+    bio: "Oʻzingiz haqingizda",
+    bioHint: "Kurs sahifasida koʻrinadi. Kamida 20 belgi.",
+    role: { STUDENT: "Oʻquvchi", TEACHER: "Ustoz", ADMIN: "Administrator" },
+  },
   reviews: {
     title: "Sharhlar",
     none: "Hali sharh yoʻq",
