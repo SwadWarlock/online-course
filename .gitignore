@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+*.log
+storage/
+
+# Production sirlari
+deploy/.env.prod
+
+# Lokal / generatsiya qilinadigan
+backend/src/generated
+.claude/settings.local.json
+test-results
+playwright-report
+*.tsbuildinfo

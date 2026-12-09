@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onlayn kurslar platformasi — biznes reja</title>
+<meta name="description" content="O'zbekiston uchun onlayn kurslar marketplace: biznes model, moliyaviy prognoz, MVP va ustozlar intervyusi.">
+<style>
+:root{
+  --bg:#f6f7fb; --surface:#ffffff; --surface2:#eef0f7; --text:#161a2b; --muted:#5b6382;
+  --line:#e1e4ef; --brand:#4f46e5; --brand-soft:#e9e8ff; --good:#0f9d6b; --good-soft:#dcf5ec;
+  --bad:#d6455d; --bad-soft:#fde5ea; --warn:#b7791f; --warn-soft:#fdf1d8; --shadow:0 1px 2px rgba(20,24,50,.06),0 8px 24px rgba(20,24,50,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1220; --surface:#171b2e; --surface2:#1f2440; --text:#eceefa; --muted:#9aa2c4;
+    --line:#2a3052; --brand:#8b85ff; --brand-soft:#26275a; --good:#3ddc9f; --good-soft:#12362b;
+    --bad:#ff7a90; --bad-soft:#3d1a24; --warn:#f2c14e; --warn-soft:#3a2f14; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1220; --surface:#171b2e; --surface2:#1f2440; --text:#eceefa; --muted:#9aa2c4;
+  --line:#2a3052; --brand:#8b85ff; --brand-soft:#26275a; --good:#3ddc9f; --good-soft:#12362b;
+  --bad:#ff7a90; --bad-soft:#3d1a24; --warn:#f2c14e; --warn-soft:#3a2f14; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.2;margin:0}
+a{color:var(--brand)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+
+/* top bar */
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:8px;height:60px}
+.nav .logo{font-weight:800;letter-spacing:-.02em;margin-right:8px;white-space:nowrap}
+.nav .logo span{color:var(--brand)}
+.links{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.links::-webkit-scrollbar{display:none}
+.links a{padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap}
+.links a:hover,.links a.on{background:var(--brand-soft);color:var(--brand)}
+.theme{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;width:38px;height:38px;cursor:pointer;font-size:16px}
+
+/* hero */
+.hero{padding:56px 0 36px}
+.eyebrow{display:inline-block;background:var(--brand-soft);color:var(--brand);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;margin-bottom:16px}
+.hero h1{font-size:clamp(30px,5.2vw,52px);letter-spacing:-.03em;max-width:18ch}
+.hero p{color:var(--muted);font-size:18px;max-width:60ch;margin:16px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:32px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.kpi b{display:block;font-size:28px;letter-spacing:-.02em}
+.kpi span{color:var(--muted);font-size:14px}
+
+/* sections */
+section{padding:44px 0;border-top:1px solid var(--line)}
+.sec-head{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.num{width:38px;height:38px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.02em}
+.lead{color:var(--muted);margin:6px 0 24px;max-width:70ch}
+h3{font-size:19px;margin:30px 0 12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+
+/* canvas */
+.canvas{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.canvas .card h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--brand);display:flex;gap:8px;align-items:center}
+.canvas .card h4 i{font-style:normal;background:var(--brand-soft);width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px}
+.canvas .card p{margin:0;font-size:15px}
+.canvas .card ul{margin:0;padding-left:18px;font-size:15px}
+.canvas .card li{margin:4px 0}
+
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow);position:relative}
+.plan.pop{border:2px solid var(--brand)}
+.plan .tag{position:absolute;top:-12px;right:16px;background:var(--brand);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.plan h4{margin:0;font-size:18px}
+.price{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:8px 0 2px}
+.price small{font-size:14px;font-weight:500;color:var(--muted)}
+.plan dl{margin:14px 0 0;display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:15px}
+.plan dt{color:var(--muted)}
+.plan dd{margin:0;font-weight:700;text-align:right}
+.plan ul{margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.plan li::before{content:"✓ ";color:var(--good);font-weight:800}
+.note{background:var(--warn-soft);border-left:4px solid var(--warn);padding:12px 16px;border-radius:10px;font-size:15px;margin-top:16px}
+.note.info{background:var(--brand-soft);border-color:var(--brand)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--surface2);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:800;background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+.neg{color:var(--bad);font-weight:700}.pos{color:var(--good);font-weight:700}
+.wrapcell td{white-space:normal}
+
+/* chart */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin-bottom:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg text{fill:var(--muted);font-size:11px}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+
+/* tabs */
+.seg{display:inline-flex;background:var(--surface2);border-radius:12px;padding:4px;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:14px;padding:8px 14px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--brand);box-shadow:var(--shadow)}
+
+/* MoSCoW */
+.moscow{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.moscow .card{border-top:4px solid var(--c)}
+.moscow h4{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.moscow h4 small{color:var(--muted);font-weight:500}
+.moscow ul{margin:0;padding-left:18px;font-size:14.5px}
+.moscow li{margin:5px 0}
+
+/* architecture */
+.arch{display:grid;gap:10px}
+.layer{border:1px dashed var(--line);border-radius:14px;padding:14px;background:var(--surface)}
+.layer>b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px}
+.boxes{display:flex;flex-wrap:wrap;gap:8px}
+.box{background:var(--brand-soft);color:var(--text);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+.box.alt{background:var(--good-soft)}
+.box small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.arrow{text-align:center;color:var(--muted)}
+
+/* timeline */
+.tl{list-style:none;padding:0;margin:0;position:relative}
+.tl::before{content:"";position:absolute;left:19px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 18px 56px}
+.tl li::before{content:attr(data-w);position:absolute;left:0;top:0;min-width:40px;height:40px;padding:0 6px;border-radius:12px;background:var(--surface);border:2px solid var(--brand);color:var(--brand);display:grid;place-items:center;font-size:12px;font-weight:800;text-align:center;line-height:1.1}
+.tl b{display:block}
+.tl span{color:var(--muted);font-size:15px}
+
+/* interview */
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+summary{cursor:pointer;padding:14px 18px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";color:var(--brand);font-weight:800}
+details[open] summary::after{content:"−"}
+details ol{margin:0;padding:0 18px 14px 44px}
+details li{margin:8px 0}
+.pill{font-size:12px;background:var(--brand-soft);color:var(--brand);padding:2px 8px;border-radius:999px;margin-left:8px;font-weight:700}
+
+/* steps */
+.steps{counter-reset:s;display:grid;gap:10px;padding:0;list-style:none;margin:0}
+.steps li{counter-increment:s;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 56px;position:relative;box-shadow:var(--shadow)}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800}
+footer{padding:36px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media (max-width:640px){.hero{padding:36px 0 24px}th,td{padding:9px 10px}}
+@media print{.nav,.theme{display:none}section{break-inside:avoid}body{background:#fff}details{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <div class="logo">Kurs<span>Hub</span> · reja</div>
+    <nav class="links" id="links">
+      <a href="#canvas">Biznes model</a>
+      <a href="#tariflar">Tariflar</a>
+      <a href="#moliya">Moliya</a>
+      <a href="#mvp">MVP</a>
+      <a href="#arxitektura">Arxitektura</a>
+      <a href="#intervyu">Intervyu</a>
+      <a href="#qadamlar">Qadamlar</a>
+    </nav>
+    <button class="theme" id="theme" aria-label="Rejimni almashtirish" title="Yorug' / qorong'i">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+<div class="hero">
+  <span class="eyebrow">1-qoralama · 2026-11-25</span>
+  <h1>Ustozlar uchun onlayn kurslar platformasi</h1>
+  <p>O'zbekistonda mustaqil ustozlar o'z kurslarini bizning platformada sotadi, biz esa to'lov, video himoyasi, o'quvchilar va hisob-kitobni o'z zimmamizga olamiz. Daromad modeli: <b>obuna + komissiya</b>.</p>
+  <div class="kpis">
+    <div class="kpi"><b>~1 mlrd so'm</b><span>Boshlang'ich kerakli mablag' (≈ $80 000, zaxira bilan)</span></div>
+    <div class="kpi"><b>~19-oy</b><span>Operatsion nol nuqtasi (asosiy stsenariy)</span></div>
+    <div class="kpi"><b>12 hafta</b><span>MVP ishlab chiqish va yopiq pilot</span></div>
+    <div class="kpi"><b>15–16%</b><span>Take rate: daromad / sotuv hajmi (GMV)</span></div>
+  </div>
+  <div class="note info">Bu hujjatdagi barcha raqamlar <b>taxminiy</b>. Ular ustozlar bilan intervyular va pilot natijalariga qarab aniqlashtiriladi.</div>
+</div>
+
+<!-- 1 -->
+<section id="canvas">
+  <div class="sec-head"><div class="num">1</div><h2>Biznes model (Lean Canvas)</h2></div>
+  <p class="lead">Loyihaning bir sahifali xaritasi: kim uchun, qaysi muammoni, qanday yechamiz va qanday pul topamiz.</p>
+  <div class="canvas">
+    <div class="card"><h4><i>1</i>Muammo</h4><ul>
+      <li>Ustoz o'z saytini qurishga, to'lov ulashga va video himoyasiga vaqt/pul sarflaydi.</li>
+      <li>Telegram + kartaga o'tkazma: tartibsiz, hisob-kitob qo'lda, kontent o'g'irlanadi.</li>
+      <li>Yangi o'quvchi topish qiyin, ishonch past.</li></ul></div>
+    <div class="card"><h4><i>2</i>Mijoz segmentlari</h4><ul>
+      <li><b>Asosiy:</b> auditoriyasi bor (5 000+ obunachi) mustaqil ustozlar va kichik o'quv markazlari.</li>
+      <li><b>Ikkinchi:</b> o'quvchilar, 18–35 yosh, telefondan o'qiydi.</li>
+      <li><b>Erta qabul qiluvchilar:</b> hozir aloqadagi ustozlar.</li></ul></div>
+    <div class="card"><h4><i>3</i>Noyob qiymat taklifi</h4><p>«Kursingizni <b>1 kunda</b> onlayn do'konga aylantiring: to'lov, video himoyasi, o'quvchi hisobi va statistika tayyor. <b>Sotmasangiz — to'lamaysiz.</b>» O'zbek/rus tilida, mahalliy yordam bilan.</p></div>
+    <div class="card"><h4><i>4</i>Yechim</h4><ul>
+      <li>Kurs konstruktori</li><li>Payme / Click / Uzum to'lovi</li><li>Himoyalangan video</li><li>Ustoz paneli va o'quvchi kabineti</li><li>Telegram-bot, sertifikat</li></ul></div>
+    <div class="card"><h4><i>5</i>Kanallar</h4><ul>
+      <li>Ustozlarning o'z auditoriyasi (referral link)</li><li>Instagram / Telegram reklama</li><li>Bloggerlar bilan hamkorlik</li><li>SEO, universitet va abituriyent hamjamiyatlari</li></ul></div>
+    <div class="card"><h4><i>6</i>Daromad oqimlari</h4><ul>
+      <li>Obuna (Pro / Business)</li><li>Komissiya: 20% / 12% / 8%</li><li>Kursni ko'tarish (promo)</li><li>Montaj, dizayn xizmatlari</li><li>Keyinroq: o'quvchi obunasi</li></ul></div>
+    <div class="card"><h4><i>7</i>Xarajat tuzilmasi</h4><ul>
+      <li>Jamoa maoshi (eng katta)</li><li>Video hosting / CDN</li><li>To'lov tizimi (~2% GMV)</li><li>Marketing, yuridik, SMS</li></ul></div>
+    <div class="card"><h4><i>8</i>Asosiy ko'rsatkichlar</h4><ul>
+      <li>Faol ustozlar, ustoz boshiga sotuv</li><li>GMV va take rate</li><li>Obunaga o'tish %</li><li>CAC / LTV, ustoz churn</li><li>Kursni tugatish %</li></ul></div>
+    <div class="card"><h4><i>9</i>Adolatli ustunlik</h4><ul>
+      <li>Mahalliy to'lov va til</li><li>Ustozlar bilan tayyor aloqa</li><li>«Chetlab o'tish»ni foydasiz qiladigan tarif</li><li>Piratlikka qarshi video himoya</li></ul></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="tariflar">
+  <div class="sec-head"><div class="num">2</div><h2>Tariflar: obuna + komissiya</h2></div>
+  <p class="lead">Ustoz qancha ko'p sotsa, shuncha yuqori tarifga o'tish foydali bo'ladi. Platforma esa barqaror oylik daromad oladi.</p>
+  <div class="plans">
+    <div class="plan"><h4>Start</h4><div class="price">0 so'm<small> / oy</small></div>
+    <dl><dt>Marketplace komissiyasi</dt><dd>20%</dd><dt>Ustozning o'z linki</dt><dd>10%</dd></dl>
+    <ul><li>3 tagacha kurs</li><li>Asosiy statistika</li></ul></div>
+    <div class="plan pop"><span class="tag">Tavsiya etiladi</span><h4>Pro</h4><div class="price">199 000 so'm<small> / oy</small></div>
+    <dl><dt>Marketplace komissiyasi</dt><dd>12%</dd><dt>Ustozning o'z linki</dt><dd>5%</dd></dl>
+    <ul><li>Cheksiz kurs</li><li>Promokod va chegirmalar</li><li>Sertifikat, Telegram-bot</li></ul></div>
+    <div class="plan"><h4>Business</h4><div class="price">499 000 so'm<small> / oy</small></div>
+    <dl><dt>Marketplace komissiyasi</dt><dd>8%</dd><dt>Ustozning o'z linki</dt><dd>3%</dd></dl>
+    <ul><li>O'z domeni va brendi</li><li>Jamoa a'zolari</li><li>Ustuvor yordam</li></ul></div>
+  </div>
+  <div class="note info"><b>Mantiq:</b> oyiga ~8 mln so'm sotadigan ustoz uchun Pro arzonroq: komissiya farqi 8% ≈ 640 000 so'm, tarif narxi esa 199 000 so'm. Pro tarifga o'tish nuqtasi ≈ <b>2,5 mln so'm</b> oylik sotuv.</div>
+</section>
+
+<!-- 3 -->
+<section id="moliya">
+  <div class="sec-head"><div class="num">3</div><h2>Moliyaviy prognoz</h2></div>
+  <p class="lead">2 yillik choraklik hisob (mln so'm). Asosiy stsenariy bo'yicha.</p>
+
+  <div class="chart">
+    <div class="legend">
+      <span><i style="background:var(--good)"></i>Daromad</span>
+      <span><i style="background:var(--bad)"></i>Xarajat</span>
+      <span><i style="background:var(--brand)"></i>Jamg'arma natija (chiziq)</span>
+    </div>
+    <svg id="chart" viewBox="0 0 760 340" width="100%" role="img" aria-label="Choraklik daromad, xarajat va jamg'arma natija grafigi"></svg>
+  </div>
+
+  <div class="stat-row">
+    <div class="kpi"><b>259 mln</b><span>1-yil daromadi (xarajat 919 mln)</span></div>
+    <div class="kpi"><b>2 443 mln</b><span>2-yil daromadi (xarajat 2 545 mln)</span></div>
+    <div class="kpi"><b>−860 mln</b><span>Eng chuqur kamomad (Q6), ≈ $67 000</span></div>
+  </div>
+
+  <h3>Choraklik jadval</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Chorak</th><th class="n">Faol ustoz</th><th class="n">Sotuv/ustoz (oy)</th><th class="n">Sotuv soni</th><th class="n">GMV</th><th class="n">Komissiya</th><th class="n">Obuna</th><th class="n">Daromad</th><th class="n">Xarajat</th><th class="n">Sof natija</th><th class="n">Jamg'arma</th></tr></thead>
+    <tbody>
+      <tr><td>Q1 · MVP</td><td class="n">0</td><td class="n">–</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">141,0</td><td class="n neg">−141,0</td><td class="n neg">−141,0</td></tr>
+      <tr><td>Q2 · pilot</td><td class="n">10</td><td class="n">15</td><td class="n">450</td><td class="n">157,5</td><td class="n">18,9</td><td class="n">0</td><td class="n">18,9</td><td class="n">201,0</td><td class="n neg">−182,1</td><td class="n neg">−323,1</td></tr>
+      <tr><td>Q3</td><td class="n">25</td><td class="n">18</td><td class="n">1 350</td><td class="n">472,5</td><td class="n">70,9</td><td class="n">2,4</td><td class="n">73,3</td><td class="n">252,5</td><td class="n neg">−179,2</td><td class="n neg">−502,3</td></tr>
+      <tr><td>Q4</td><td class="n">50</td><td class="n">20</td><td class="n">3 000</td><td class="n">1 050,0</td><td class="n">157,5</td><td class="n">9,0</td><td class="n">166,5</td><td class="n">324,0</td><td class="n neg">−157,5</td><td class="n neg">−659,8</td></tr>
+      <tr class="tot"><td>1-yil</td><td></td><td></td><td class="n">4 800</td><td class="n">1 680,0</td><td class="n">247,3</td><td class="n">11,4</td><td class="n">258,7</td><td class="n">918,5</td><td class="n neg">−659,8</td><td></td></tr>
+      <tr><td>Q5</td><td class="n">80</td><td class="n">22</td><td class="n">5 280</td><td class="n">1 848,0</td><td class="n">277,2</td><td class="n">16,7</td><td class="n">293,9</td><td class="n">415,0</td><td class="n neg">−121,1</td><td class="n neg">−780,9</td></tr>
+      <tr><td>Q6</td><td class="n">120</td><td class="n">24</td><td class="n">8 640</td><td class="n">3 024,0</td><td class="n">453,6</td><td class="n">27,5</td><td class="n">481,1</td><td class="n">556,5</td><td class="n neg">−75,4</td><td class="n neg">−856,3</td></tr>
+      <tr><td>Q7</td><td class="n">170</td><td class="n">25</td><td class="n">12 750</td><td class="n">4 462,5</td><td class="n">669,4</td><td class="n">40,7</td><td class="n">710,1</td><td class="n">706,3</td><td class="n pos">+3,8</td><td class="n neg">−852,5</td></tr>
+      <tr><td>Q8</td><td class="n">220</td><td class="n">26</td><td class="n">17 160</td><td class="n">6 006,0</td><td class="n">900,9</td><td class="n">56,8</td><td class="n">957,7</td><td class="n">867,0</td><td class="n pos">+90,7</td><td class="n neg">−761,8</td></tr>
+      <tr class="tot"><td>2-yil</td><td></td><td></td><td class="n">43 830</td><td class="n">15 340,5</td><td class="n">2 301,1</td><td class="n">141,7</td><td class="n">2 442,8</td><td class="n">2 544,8</td><td class="n neg">−102,0</td><td></td></tr>
+    </tbody></table></div>
+
+  <h3>Taxminlar</h3>
+  <div class="grid g3">
+    <div class="card"><b>350 000 so'm</b><br><span style="color:var(--muted)">O'rtacha kurs narxi</span></div>
+    <div class="card"><b>2% GMV</b><br><span style="color:var(--muted)">To'lov tizimi komissiyasini platforma to'laydi</span></div>
+    <div class="card"><b>12% → 15%</b><br><span style="color:var(--muted)">Aralash komissiya (pilotda imtiyoz, keyin 15%)</span></div>
+    <div class="card"><b>1 USD ≈ 12 800 so'm</b><br><span style="color:var(--muted)">Taxminiy kurs</span></div>
+    <div class="card"><b>Soliqlar kiritilmagan</b><br><span style="color:var(--muted)">QQS va daromad solig'i buxgalter bilan alohida hisoblanadi</span></div>
+    <div class="card"><b>Jamoa</b><br><span style="color:var(--muted)">2 dasturchi, dizayner, PM, support, QA; keyin kengayadi</span></div>
+  </div>
+
+  <h3>Stsenariylar</h3>
+  <div class="seg" id="scen">
+    <button data-k="p">Pessimistik</button><button data-k="b" class="on">Asosiy</button><button data-k="o">Optimistik</button>
+  </div>
+  <div class="card" id="scenOut"></div>
+
+  <h3>Xarajat taxminlari (oyiga, mln so'm)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Modda</th><th class="n">Q1</th><th class="n">Q2</th><th class="n">Q3</th><th class="n">Q4</th><th class="n">2-yil oxiri</th></tr></thead>
+    <tbody>
+      <tr><td>Jamoa (maosh)</td><td class="n">40</td><td class="n">50</td><td class="n">53</td><td class="n">60</td><td class="n">100</td></tr>
+      <tr><td>Infratuzilma / video / SMS</td><td class="n">2</td><td class="n">3</td><td class="n">5</td><td class="n">8</td><td class="n">35</td></tr>
+      <tr><td>Marketing</td><td class="n">0</td><td class="n">10</td><td class="n">20</td><td class="n">30</td><td class="n">110</td></tr>
+      <tr><td>Yuridik / buxgalteriya</td><td class="n">5 *</td><td class="n">3</td><td class="n">3</td><td class="n">3</td><td class="n">4</td></tr>
+    </tbody></table></div>
+  <p style="color:var(--muted);font-size:13px">* Birinchi chorakda bir martalik yuridik xarajatlar ham kiradi.</p>
+
+  <h3>Nazorat qilinadigan 5 ta asosiy raqam</h3>
+  <div class="grid g3">
+    <div class="card"><b>Ustoz boshiga sotuv</b><br><span style="color:var(--muted)">Oyiga 15 dan past bo'lsa, model qayta ko'riladi</span></div>
+    <div class="card"><b>Marketplace ulushi</b><br><span style="color:var(--muted)">Platformadan kelgan o'quvchilar ulushi: bozorning foydasi bormi?</span></div>
+    <div class="card"><b>Pro/Business o'tishi</b><br><span style="color:var(--muted)">Maqsad: 20–25%</span></div>
+    <div class="card"><b>LTV / CAC</b><br><span style="color:var(--muted)">Kamida 3 bo'lishi kerak</span></div>
+    <div class="card"><b>Ustoz churn</b><br><span style="color:var(--muted)">Oyiga 5% dan past</span></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="mvp">
+  <div class="sec-head"><div class="num">4</div><h2>MVP funksiyalari</h2></div>
+  <p class="lead">Birinchi versiyaga nimalar kiradi va nimalar keyinroq qoladi (MoSCoW usuli).</p>
+  <div class="moscow">
+    <div class="card" style="--c:var(--bad)"><h4>Must <small>Shart</small></h4><ul>
+      <li>Kirish: telefon + SMS (OTP), Telegram</li><li>Ustoz profili va moderatsiya</li><li>Kurs yaratish: modul, dars, video, fayl, narx</li><li>Himoyalangan video player</li><li>Katalog va qidiruv</li><li>Kurs sahifasi (preview, sharh)</li><li>To'lov: Payme, Click (keyin Uzum)</li><li>O'quvchi kabineti va progress</li><li>Ustoz paneli: sotuv, balans, pul yechish</li><li>Komissiya va balans hisobi (ledger)</li><li>Admin panel</li><li>Mobil responsive veb</li></ul></div>
+    <div class="card" style="--c:var(--warn)"><h4>Should <small>1–2 oy ichida</small></h4><ul>
+      <li>Obuna tariflari va avtomatik hisob</li><li>Promokod va chegirmalar</li><li>Sertifikat (PDF + QR)</li><li>Test va uy vazifasi</li><li>Telegram-bot bildirishnomalari</li><li>Sharh va reyting</li></ul></div>
+    <div class="card" style="--c:var(--good)"><h4>Could <small>Keyinroq</small></h4><ul>
+      <li>Rassrochka (qisman to'lov)</li><li>Jonli darslar</li><li>Ustozning brendli sahifasi</li><li>Mobil ilova</li><li>O'quvchi obunasi</li><li>Affiliate dasturi</li></ul></div>
+    <div class="card" style="--c:var(--muted)"><h4>Won't <small>Hozircha yo'q</small></h4><ul>
+      <li>Murakkab AI funksiyalar</li><li>Ijtimoiy tarmoq</li><li>Offline rejim</li></ul></div>
+  </div>
+
+  <h3>12 haftalik yo'l xaritasi</h3>
+  <ul class="tl">
+    <li data-w="1–2"><b>Dizayn va tayyorgarlik</b><span>Figma dizayni, ma'lumotlar modeli, to'lov tizimlari bilan shartnoma boshlanadi.</span></li>
+    <li data-w="3–5"><b>Asos</b><span>Kirish tizimi, ustoz paneli, kurs yaratish, video yuklash va player.</span></li>
+    <li data-w="6–8"><b>Sotuv oqimi</b><span>Katalog, kurs sahifasi, to'lov integratsiyasi, o'quvchi kabineti.</span></li>
+    <li data-w="9–10"><b>Moliya va boshqaruv</b><span>Ledger, ustoz balansi, admin panel, bildirishnomalar.</span></li>
+    <li data-w="11"><b>Test</b><span>Ichki test, xavfsizlik tekshiruvi, test to'lovlar.</span></li>
+    <li data-w="12"><b>Yopiq pilot</b><span>5–10 ustoz bilan beta ishga tushirish.</span></li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section id="arxitektura">
+  <div class="sec-head"><div class="num">5</div><h2>Texnik arxitektura</h2></div>
+  <p class="lead">Kichik jamoa uchun oddiy, arzon va keyin kengaytirish oson tizim: <b>modulli monolit</b>.</p>
+  <div class="arch">
+    <div class="layer"><b>Foydalanuvchi</b><div class="boxes"><div class="box">Brauzer</div><div class="box">Mobil veb</div><div class="box">Telegram bot</div></div></div>
+    <div class="arrow">▼</div>
+    <div class="layer"><b>Frontend va CDN</b><div class="boxes"><div class="box">Next.js (SSR, SEO uchun)<small>React + Tailwind</small></div><div class="box">Cloudflare CDN</div></div></div>
+    <div class="arrow">▼ REST / GraphQL API</div>
+    <div class="layer"><b>Backend (Django + DRF yoki NestJS)</b><div class="boxes">
+      <div class="box">Kirish (OTP / Telegram)</div><div class="box">Kurslar va progress</div><div class="box">Buyurtma va to'lov webhook</div><div class="box">Ledger: komissiya, balans</div><div class="box">Obuna va tariflar</div><div class="box">Bildirishnomalar</div></div></div>
+    <div class="arrow">▼</div>
+    <div class="layer"><b>Ma'lumot va xizmatlar</b><div class="boxes">
+      <div class="box alt">PostgreSQL<small>asosiy baza</small></div><div class="box alt">Redis<small>kesh, navbat</small></div><div class="box alt">S3-mos saqlash<small>rasm, PDF</small></div><div class="box alt">Video xizmati<small>Bunny / Cloudflare Stream / Mux</small></div><div class="box alt">Fon vazifalar<small>Celery / BullMQ</small></div></div></div>
+  </div>
+  <h3>Muhim qarorlar</h3>
+  <div class="grid g2">
+    <div class="card"><b>Modulli monolit</b><br><span style="color:var(--muted)">Mikroservis keraksiz: tezroq va arzonroq.</span></div>
+    <div class="card"><b>Video: tayyor xizmat</b><br><span style="color:var(--muted)">O'zimiz yozmaymiz. Transkodlash, HLS va himoya tayyor xizmatda bor. Bu eng katta xarajat va xavf.</span></div>
+    <div class="card"><b>To'lov</b><br><span style="color:var(--muted)">Payme/Click merchant shartnomasi 1–3 hafta oladi. Webhooklar idempotent bo'lsin, aks holda to'lov ikki marta hisoblanadi.</span></div>
+    <div class="card"><b>Ledger (moliyaviy jurnal)</b><br><span style="color:var(--muted)">Har tranzaksiya ikki yozuvli: o'quvchi to'lovi → komissiya → ustoz balansi. Keyin tuzatish juda qimmat.</span></div>
+    <div class="card"><b>SMS va monitoring</b><br><span style="color:var(--muted)">Eskiz.uz yoki Playmobile; Sentry, uptime monitor, kunlik backup.</span></div>
+    <div class="card" style="border-color:var(--warn)"><b>⚠ Ma'lumotlar joylashuvi</b><br><span style="color:var(--muted)">Shaxsiy ma'lumotlarni O'zbekiston serverlarida saqlash talabi bor. Yurist bilan tekshirib, bazani shunga mos joylashtiring.</span></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="intervyu">
+  <div class="sec-head"><div class="num">6</div><h2>Ustozlar uchun intervyu</h2></div>
+  <p class="lead">Maqsad: taxminlarimizni tekshirish. <b>Mahsulot sotmang, tinglang.</b> Har intervyu 30–40 daqiqa, kamida 15–20 ustoz bilan.</p>
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <button class="theme" style="width:auto;padding:0 14px;font-size:14px;font-weight:700" id="openAll">Hammasini ochish</button>
+    <button class="theme" style="width:auto;padding:0 14px;font-size:14px;font-weight:700" id="closeAll">Yopish</button>
+  </div>
+  <details open><summary>A. Tanishuv va hozirgi holat <span class="pill">3 savol</span></summary><ol>
+    <li>Nimani o'rgatasiz va qancha vaqtdan beri? Auditoriyangiz qayerda (Instagram, Telegram, YouTube)? Taxminan necha obunachi?</li>
+    <li>Kurslaringiz qanday formatda (jonli, yozilgan video, aralash)? Narxi qancha?</li>
+    <li>Oyiga o'rtacha nechta o'quvchi sotib oladi? Eng yaxshi oyingizda-chi?</li></ol></details>
+  <details><summary>B. Hozirgi jarayon va og'riqlar <span class="pill">6 savol</span></summary><ol start="4">
+    <li>Kursni qanday sotasiz? Boshidan oxirigacha aytib bering (reklama → to'lov → kirish).</li>
+    <li>To'lovni qanday qabul qilasiz? Qancha vaqt va qo'lda ish ketadi?</li>
+    <li>Kontentni qayerda saqlaysiz va o'quvchilarga qanday berasiz (Telegram, Drive, yopiq YouTube)?</li>
+    <li>Kontentingiz o'g'irlanganmi yoki tarqatilganmi? Qanchalik zarar bo'ldi?</li>
+    <li>Eng ko'p vaqt va asabingizni nima oladi? Bitta narsani yo'qotsa bo'lsa, u nima?</li>
+    <li>Hozirgi usullardan nima ishlaydi, nima ishlamaydi? Boshqa platformalarni (Udemy va h.k.) sinadingizmi? Nega ketdingiz yoki nega foydalanmaysiz?</li></ol></details>
+  <details><summary>C. Mavjud yechimlar <span class="pill">3 savol</span></summary><ol start="10">
+    <li>Hisobot/statistikani qanday yuritasiz (Excel, daftar)? Qaysi raqamlarni bilishni istaysiz?</li>
+    <li>O'quvchi bilan aloqa, progress va sertifikat bilan qanday ishlaysiz?</li>
+    <li>Hozirgacha platforma yoki ishlab chiquvchiga qancha pul sarfladingiz yoki sarflashga tayyormisiz?</li></ol></details>
+  <details><summary>D. G'oyaga reaksiya <span class="pill">4 savol</span></summary><ol start="13">
+    <li>(Qisqa tushuntirgach) Bu sizga qanchalik foydali, 1–10 ball? Nega aynan shu ball?</li>
+    <li>Qaysi funksiya eng zarur? Qaysi biri keraksiz?</li>
+    <li>Platformada nimani ko'rsangiz, hoziroq ro'yxatdan o'tgan bo'lardingiz?</li>
+    <li>Nimadan qo'rqasiz? (kontent egaligi, to'lov kechikishi, o'quvchilarni «yo'qotish»)</li></ol></details>
+  <details><summary>E. Narx va model <span class="pill">4 savol</span></summary><ol start="17">
+    <li>Hamkorlikni qanday tasavvur qilasiz: sotuvdan foiz, oylik to'lov yoki ikkalasi?</li>
+    <li>20% komissiya (Start) sizga qanday? Qaysi foizni «adolatli» deb hisoblaysiz?</li>
+    <li>Oyiga 199 000 so'm to'lab komissiyani 12% ga tushirish mantiqlimi? Qaysi sotuv hajmidan boshlab?</li>
+    <li>Pulni qanchalik tez olishni istaysiz (darhol, haftalik, oylik)?</li></ol></details>
+  <details><summary>F. Qaror va keyingi qadam <span class="pill">3 savol</span></summary><ol start="21">
+    <li>Hozirgi kurslaringizni birinchilardan bo'lib platformamizga joylashga tayyormisiz? Nima bo'lishi kerak?</li>
+    <li>Yana kim shu muammoga duch keladi? 2–3 ta ustozni tanishtira olasizmi?</li>
+    <li>Imtiyozli shartlarda yopiq pilotda qatnashishni xohlaysizmi?</li></ol></details>
+  <div class="note"><b>Muvaffaqiyat mezoni:</b> 15 ta intervyudan kamida <b>8–10 tasi pilotga «ha»</b> desa, MVP'ni boshlash uchun yetarli signal. Har intervyudan keyin yozib boring: ustoz profili, eng katta og'riq, narxga munosabat, pilotga tayyorlik (ha / yo'q / ehtimol).</div>
+</section>
+
+<!-- 7 -->
+<section id="qadamlar">
+  <div class="sec-head"><div class="num">7</div><h2>Keyingi qadamlar</h2></div>
+  <ol class="steps">
+    <li><b>Intervyular:</b> 15–20 ta ustoz bilan (2–3 hafta).</li>
+    <li><b>Niche tanlash:</b> intervyular asosida eng oson va tez sotiladigan yo'nalishdan boshlash.</li>
+    <li><b>Yuridik va to'lov:</b> tashkilot shakli, Payme/Click merchant shartnomasini boshlash.</li>
+    <li><b>Byudjet:</b> ~1 mlrd so'mni yoki bosqichma-bosqich moliyalashni tasdiqlash.</li>
+    <li><b>Ishlab chiqish:</b> Figma prototipi va MVP.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer><div class="wrap">Onlayn kurslar platformasi · biznes reja · 1-qoralama (2026-11-25). Raqamlar taxminiy va pilot natijalariga ko'ra yangilanadi.</div></footer>
+
+<script>
+// theme
+(function(){
+  var r=document.documentElement,b=document.getElementById('theme');
+  try{var s=localStorage.getItem('theme');if(s)r.setAttribute('data-theme',s)}catch(e){}
+  b.addEventListener('click',function(){
+    var dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);
+    var n=dark?'light':'dark';r.setAttribute('data-theme',n);
+    try{localStorage.setItem('theme',n)}catch(e){}
+  });
+})();
+
+// chart
+(function(){
+  var Q=['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8'];
+  var rev=[0,18.9,73.3,166.5,293.9,481.1,710.1,957.7];
+  var cost=[141,201,252.5,324,415,556.5,706.3,867];
+  var cum=[-141,-323.1,-502.3,-659.8,-780.9,-856.3,-852.5,-761.8];
+  var W=760,H=340,L=52,R=16,T=16,B=32,pw=W-L-R,ph=H-T-B;
+  var min=-900,max=1000,y=function(v){return T+(max-v)/(max-min)*ph};
+  var s='';
+  for(var v=-800;v<=1000;v+=400){
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  }
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--muted)"/>';
+  var gw=pw/8,bw=gw*0.3,pts=[];
+  for(var i=0;i<8;i++){
+    var x=L+gw*i+gw/2;
+    s+='<rect x="'+(x-bw-2)+'" y="'+y(rev[i])+'" width="'+bw+'" height="'+Math.max(1,y(0)-y(rev[i]))+'" rx="3" fill="var(--good)"><title>'+Q[i]+' daromad: '+rev[i]+' mln</title></rect>';
+    s+='<rect x="'+(x+2)+'" y="'+y(cost[i])+'" width="'+bw+'" height="'+(y(0)-y(cost[i]))+'" rx="3" fill="var(--bad)"><title>'+Q[i]+' xarajat: '+cost[i]+' mln</title></rect>';
+    s+='<text x="'+x+'" y="'+(H-10)+'" text-anchor="middle">'+Q[i]+'</text>';
+    pts.push(x+','+y(cum[i]));
+  }
+  s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--brand)" stroke-width="2.5"/>';
+  for(var j=0;j<8;j++){var p=pts[j].split(',');s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="var(--brand)"><title>'+Q[j]+' jamg\'arma: '+cum[j]+' mln</title></circle>'}
+  document.getElementById('chart').innerHTML=s;
+})();
+
+// scenarios
+(function(){
+  var D={
+    p:['Pessimistik','Ustozlar soni va sotuv/ustoz 50% past.','Daromad (1-yil) ~130 mln, kamomad ~790 mln','Nol nuqtasi: 2,5+ yildan keyin'],
+    b:['Asosiy','Yuqoridagi jadval.','Daromad (1-yil) ~259 mln, kamomad ~660 mln','Nol nuqtasi: ~19-oy'],
+    o:['Optimistik','Ustozlar soni 1,5×, sotuv/ustoz 1,2×.','Daromad va o\'sish tezroq','Nol nuqtasi: ~13–15-oy']
+  };
+  var out=document.getElementById('scenOut');
+  function show(k){var d=D[k];out.innerHTML='<b>'+d[0]+'</b><br><span style="color:var(--muted)">Taxmin: '+d[1]+'</span><br>'+d[2]+'<br><b>'+d[3]+'</b>'}
+  show('b');
+  document.getElementById('scen').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});show(b.dataset.k);
+  });
+})();
+
+// interview
+document.getElementById('openAll').onclick=function(){document.querySelectorAll('#intervyu details').forEach(function(d){d.open=true})};
+document.getElementById('closeAll').onclick=function(){document.querySelectorAll('#intervyu details').forEach(function(d){d.open=false})};
+
+// active nav
+(function(){
+  var ls=[].slice.call(document.querySelectorAll('#links a'));
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(e.isIntersecting){ls.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id)})}
+  })},{rootMargin:'-40% 0px -55% 0px'});
+  document.querySelectorAll('section').forEach(function(s){io.observe(s)});
+})();
+</script>
+</body>
+</html>

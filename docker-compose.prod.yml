@@ -1,0 +1,98 @@
+# Production: baza, backend, sayt va nginx. Ishga tushirish va sozlash: deploy/README.md
+# Sirlar `deploy/.env.prod` faylida (git'ga kirmaydi; namuna: deploy/env.prod.example).
+#
+#   docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod up -d --build
+
+# Alohida loyiha nomi: lokal docker-compose.yml (baza/redis) bilan adashmasligi uchun
+name: kurshub-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kurshub
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD kerak}
+      POSTGRES_DB: kurshub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kurshub"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Tashqariga port ochilmaydi: bazaga faqat ichki tarmoqdan kiriladi
+
+  # Bir martalik: migratsiyalarni qo'llaydi va to'xtaydi
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: ../deploy/backend.Dockerfile
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://kurshub:${DB_PASSWORD}@db:5432/kurshub?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../deploy/backend.Dockerfile
+    restart: unless-stopped
+    env_file: deploy/.env.prod
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://kurshub:${DB_PASSWORD}@db:5432/kurshub?schema=public
+      TRUST_PROXY: "2" # nginx + sayt (ikkita ishonchli proksi)
+      VIDEO_ACCEL_PREFIX: /_video
+      COVERS_DIR: /data/covers
+    volumes:
+      - video:/data/video
+      - receipts:/data/receipts
+      - covers:/data/covers
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../deploy/frontend.Dockerfile
+      args:
+        API_URL: http://backend:3000
+    restart: unless-stopped
+    environment:
+      API_URL: http://backend:3000
+      PAYMENT_PROVIDER: BALANCE
+      TRUST_CLIENT_IP_HEADERS: "true" # nginx X-Forwarded-For ni o'zi yozadi
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+      SITE_URL: https://${DOMAIN:?DOMAIN kerak}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN kerak}
+    volumes:
+      - ./deploy/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - video:/srv/video:ro # segmentlarni nginx o'zi beradi
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  pgdata:
+  video:
+  receipts:
+  covers:

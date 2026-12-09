@@ -1,0 +1,84 @@
+# nginx: TLS, saytga va backendga yo'naltirish, video segmentlarini diskdan berish.
+# `${DOMAIN}` nginx konteyneri ishga tushganda muhit o'zgaruvchisidan qo'yiladi (envsubst).
+
+# Kirish marshrutlari uchun qo'shimcha IP cheklovi (backendniki bilan birga ishlaydi)
+limit_req_zone $binary_remote_addr zone=auth:10m rate=20r/m;
+
+# Mijozning haqiqiy IP'sini FAQAT shu nginx yozadi (mijoz yuborgan X-Forwarded-For bekor qilinadi):
+# sayt va backend shu sarlavhaga TRUST_CLIENT_IP_HEADERS / TRUST_PROXY orqali ishonadi.
+proxy_set_header Host              $host;
+proxy_set_header X-Real-IP         $remote_addr;
+proxy_set_header X-Forwarded-For   $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+
+server {
+  listen 80;
+  server_name ${DOMAIN};
+
+  # Let's Encrypt (certbot --webroot) tekshiruvi
+  location /.well-known/acme-challenge/ { root /var/www/certbot; }
+  location / { return 301 https://$host$request_uri; }
+}
+
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${DOMAIN};
+
+  ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_session_cache shared:SSL:10m;
+
+  server_tokens off;
+  client_max_body_size 6m; # oddiy so'rovlar va chek rasmi (≤ 5 MB)
+
+  # ── Video: pleylist va kalit backenddan (token tekshiriladi), segmentlarni nginx o'zi beradi
+  location /video/ {
+    proxy_pass http://backend:3000;
+    proxy_http_version 1.1;
+  }
+  # Backend `X-Accel-Redirect: /_video/<id>/hls/<fayl>` qaytaradi; bu joy tashqaridan ochiq emas
+  location /_video/ {
+    internal;
+    alias /srv/video/;
+    default_type video/mp2t;
+    add_header Cache-Control "private, max-age=3600";
+    add_header X-Content-Type-Options nosniff;
+  }
+
+  # ── Kurs muqovalari (ommaviy, o'zgarmas fayllar): backend keshlash sarlavhalarini o'zi beradi
+  location /media/covers/ {
+    proxy_pass http://backend:3000;
+    proxy_http_version 1.1;
+  }
+
+  # ── Telegram webhook (maxfiy kalitni backend tekshiradi)
+  location = /telegram/webhook {
+    proxy_pass http://backend:3000;
+    client_max_body_size 1m;
+  }
+
+  # ── Video yuklash: katta fayl, buferlamasdan oqim bilan
+  location ~ ^/api/upload/lesson-video/ {
+    client_max_body_size 2100m;
+    proxy_request_buffering off;
+    proxy_http_version 1.1;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    proxy_pass http://frontend:3001;
+  }
+
+  # ── Kirish (telefon / kod): qo'shimcha cheklov
+  location /api/auth/ {
+    limit_req zone=auth burst=10 nodelay;
+    limit_req_status 429;
+    proxy_pass http://frontend:3001;
+  }
+
+  # ── Qolgan hamma narsa: sayt
+  location / {
+    proxy_pass http://frontend:3001;
+    proxy_http_version 1.1;
+  }
+}

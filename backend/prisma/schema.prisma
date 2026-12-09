@@ -1,0 +1,479 @@
+// KursHub — ma'lumotlar modeli.
+// Pul summalari so'mda, butun son (BigInt). Komissiya foizi basis points (bps): 2000 = 20%.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────── Foydalanuvchilar ─────────
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+model User {
+  id         String   @id @default(uuid()) @db.Uuid
+  phone      String   @unique
+  name       String?
+  role       Role     @default(STUDENT)
+  telegramId String?  @unique
+  isBlocked  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  teacher     TeacherProfile?
+  orders      Order[]
+  enrollments Enrollment[]
+  progress    LessonProgress[]
+  reviews     Review[]
+  topUps      TopUp[]
+  wallet      LedgerAccount?
+
+  @@map("users")
+}
+
+// Telegram bot orqali kirish: sayt telefon so'raydi, bot raqamni tasdiqlaydi va bir martalik kod yuboradi.
+model LoginChallenge {
+  id            String    @id @default(uuid()) @db.Uuid
+  phone         String // +998XXXXXXXXX
+  linkToken     String    @unique // t.me/<bot>?start=<linkToken>
+  telegramId    String? // /start bosgan Telegram foydalanuvchisi
+  codeHash      String? // sha256(`${id}:${kod}`), kodning o'zi saqlanmaydi
+  codeExpiresAt DateTime?
+  attempts      Int       @default(0)
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([telegramId])
+  @@map("login_challenges")
+}
+
+enum TeacherStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Plan {
+  START
+  PRO
+  BUSINESS
+}
+
+model TeacherProfile {
+  userId       String        @id @db.Uuid
+  bio          String?
+  status       TeacherStatus @default(PENDING)
+  plan         Plan          @default(START)
+  planUntil    DateTime?
+  referralCode String        @unique
+  createdAt    DateTime      @default(now())
+
+  rejectionReason String?
+  reviewedAt      DateTime?
+  reviewedById    String?   @db.Uuid
+
+  user          User           @relation(fields: [userId], references: [id])
+  courses       Course[]
+  subscriptions Subscription[]
+  payouts       Payout[]
+  account       LedgerAccount?
+
+  @@map("teacher_profiles")
+}
+
+// ───────── Kurslar ─────────
+
+model Category {
+  id      String   @id @default(uuid()) @db.Uuid
+  slug    String   @unique
+  name    String
+  courses Course[]
+
+  @@map("categories")
+}
+
+enum CourseStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+model Course {
+  id              String       @id @default(uuid()) @db.Uuid
+  teacherId       String       @db.Uuid
+  categoryId      String?      @db.Uuid
+  slug            String       @unique
+  title           String
+  description     String?
+  coverFile       String?
+  language        String       @default("uz")
+  price           BigInt
+  status          CourseStatus @default(DRAFT)
+  rejectionReason String?
+  publishedAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  teacher     TeacherProfile @relation(fields: [teacherId], references: [userId])
+  category    Category?      @relation(fields: [categoryId], references: [id])
+  modules     Module[]
+  orders      Order[]
+  enrollments Enrollment[]
+  reviews     Review[]
+
+  @@index([teacherId])
+  @@index([status, categoryId])
+  @@map("courses")
+}
+
+model Module {
+  id       String   @id @default(uuid()) @db.Uuid
+  courseId String   @db.Uuid
+  title    String
+  position Int
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+
+  @@unique([courseId, position])
+  @@map("modules")
+}
+
+enum LessonType {
+  VIDEO
+  TEXT
+  FILE
+  QUIZ
+}
+
+model Lesson {
+  id            String     @id @default(uuid()) @db.Uuid
+  moduleId      String     @db.Uuid
+  title         String
+  type          LessonType @default(VIDEO)
+  position      Int
+  videoAssetId  String? // video xizmatidagi (Bunny/Mux) identifikator
+  durationSec   Int?
+  content       String? // matnli dars
+  fileUrl       String?
+  isFreePreview Boolean    @default(false)
+
+  module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+  video    VideoAsset?
+
+  @@unique([moduleId, position])
+  @@map("lessons")
+}
+
+model Enrollment {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  courseId    String    @db.Uuid
+  orderId     String?   @unique @db.Uuid
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+  order  Order? @relation(fields: [orderId], references: [id])
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+model LessonProgress {
+  userId      String    @db.Uuid
+  lessonId    String    @db.Uuid
+  watchedSec  Int       @default(0)
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id])
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@map("lesson_progress")
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @db.Uuid
+  userId    String   @db.Uuid
+  rating    Int // 1..5, ilova qatlamida tekshiriladi
+  comment   String?
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([courseId, userId])
+  @@map("reviews")
+}
+
+// ───────── Buyurtma va to'lov ─────────
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum OrderSource {
+  MARKETPLACE // platformaning o'z katalogidan
+  TEACHER_LINK // ustozning shaxsiy havolasidan
+}
+
+enum PaymentProvider {
+  BALANCE // hamyondagi balansdan to'lov
+  MOCK // faqat ishlab chiqish va test uchun
+  PAYME
+  CLICK
+  UZUM
+}
+
+model Order {
+  id            String          @id @default(uuid()) @db.Uuid
+  studentId     String          @db.Uuid
+  courseId      String          @db.Uuid
+  amount        BigInt // o'quvchi to'lagan summa
+  source        OrderSource     @default(MARKETPLACE)
+  status        OrderStatus     @default(PENDING)
+  provider      PaymentProvider
+  providerTxnId String? // to'lov tizimidagi tranzaksiya ID (idempotentlik uchun)
+  commissionBps Int // sotuv paytidagi komissiya (snapshot), 2000 = 20%
+  createdAt     DateTime        @default(now())
+  paidAt        DateTime?
+
+  student    User                @relation(fields: [studentId], references: [id])
+  course     Course              @relation(fields: [courseId], references: [id])
+  enrollment Enrollment?
+  ledgerTxs  LedgerTransaction[]
+
+  @@unique([provider, providerTxnId])
+  @@index([studentId])
+  @@index([courseId, status])
+  @@map("orders")
+}
+
+// ───────── Ledger (ikki yozuvli hisob) ─────────
+// Har LedgerTransaction ichidagi yozuvlar yig'indisi 0 bo'lishi shart (ilova qatlamida tekshiriladi).
+
+enum AccountType {
+  PLATFORM_REVENUE // platforma daromadi
+  PROVIDER_CLEARING // to'lov tizimidan kelgan mablag'
+  PROVIDER_FEE // to'lov tizimi komissiyasi (xarajat)
+  TEACHER_BALANCE // ustozga to'lanishi kerak bo'lgan summa
+  PAYOUT_CLEARING // ustozga o'tkazilgan pul
+  USER_WALLET // foydalanuvchi hamyoni (platformaning foydalanuvchi oldidagi majburiyati)
+  PLATFORM_CASH // platforma kartasiga tushgan pul (aktiv)
+}
+
+model LedgerAccount {
+  id        String      @id @default(uuid()) @db.Uuid
+  type      AccountType
+  teacherId String?     @unique @db.Uuid // faqat TEACHER_BALANCE uchun
+  key       String?     @unique // tizim hisoblari uchun (PLATFORM_REVENUE va h.k.), ustoz hisobida null
+  userId    String?     @unique @db.Uuid // faqat USER_WALLET uchun
+  createdAt DateTime    @default(now())
+
+  teacher TeacherProfile? @relation(fields: [teacherId], references: [userId])
+  user    User?           @relation(fields: [userId], references: [id])
+  entries LedgerEntry[]
+
+  @@index([type])
+  @@map("ledger_accounts")
+}
+
+enum LedgerTxType {
+  SALE
+  REFUND
+  PAYOUT
+  SUBSCRIPTION
+  TOPUP // hamyon to'ldirildi (chek tasdiqlandi)
+}
+
+model LedgerTransaction {
+  id          String       @id @default(uuid()) @db.Uuid
+  type        LedgerTxType
+  orderId     String?      @db.Uuid
+  payoutId    String?      @unique @db.Uuid
+  topUpId     String?      @unique @db.Uuid
+  description String?
+  createdAt   DateTime     @default(now())
+
+  order   Order?        @relation(fields: [orderId], references: [id])
+  payout  Payout?       @relation(fields: [payoutId], references: [id])
+  topUp   TopUp?        @relation(fields: [topUpId], references: [id])
+  entries LedgerEntry[]
+
+  @@index([orderId])
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  id            String   @id @default(uuid()) @db.Uuid
+  transactionId String   @db.Uuid
+  accountId     String   @db.Uuid
+  amount        BigInt // musbat = debet, manfiy = kredit; tranzaksiya yig‘indisi 0
+  createdAt     DateTime @default(now())
+
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  account     LedgerAccount     @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@index([transactionId])
+  @@map("ledger_entries")
+}
+
+// ───────── Pul yechish va obuna ─────────
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PAID
+  REJECTED
+}
+
+model Payout {
+  id              String       @id @default(uuid()) @db.Uuid
+  teacherId       String       @db.Uuid
+  amount          BigInt
+  status          PayoutStatus @default(REQUESTED)
+  requestedAt     DateTime     @default(now())
+  processedAt     DateTime?
+  destination     String // karta yoki hisob raqami (ustoz ko'rsatgan)
+  rejectionReason String?
+  externalRef     String? // bank o'tkazmasi raqami (to'langandan keyin)
+  processedById   String?      @db.Uuid
+
+  teacher  TeacherProfile     @relation(fields: [teacherId], references: [userId])
+  ledgerTx LedgerTransaction?
+
+  @@index([teacherId, status])
+  @@map("payouts")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELED
+}
+
+model Subscription {
+  id        String             @id @default(uuid()) @db.Uuid
+  teacherId String             @db.Uuid
+  plan      Plan
+  price     BigInt
+  status    SubscriptionStatus @default(ACTIVE)
+  startsAt  DateTime
+  endsAt    DateTime
+
+  teacher TeacherProfile @relation(fields: [teacherId], references: [userId])
+
+  @@index([teacherId, status])
+  @@map("subscriptions")
+}
+
+// ───────── Video ─────────
+
+enum VideoStatus {
+  UPLOADED // yuklandi, navbatda
+  PROCESSING // HLS ga o'tkazilmoqda
+  READY // tayyor
+  FAILED // o'tkazib bo'lmadi
+}
+
+model VideoAsset {
+  id          String      @id @default(uuid()) @db.Uuid
+  lessonId    String      @unique @db.Uuid
+  status      VideoStatus @default(UPLOADED)
+  sourceBytes BigInt
+  durationSec Int
+  width       Int?
+  height      Int?
+  renditions  String? // masalan "360,720"
+  error       String?
+  attempts    Int         @default(0)
+  startedAt   DateTime? // PROCESSING boshlangan vaqt: qotib qolganini aniqlash uchun
+  readyAt     DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("video_assets")
+}
+
+// ───────── Hamyon: karta orqali to'ldirish ─────────
+
+enum TopUpStatus {
+  PENDING // chek yuborildi, admin ko'rib chiqmoqda
+  APPROVED // tasdiqlandi, summa hamyonga tushdi
+  REJECTED // rad etildi
+}
+
+model TopUp {
+  id              String      @id @default(uuid()) @db.Uuid
+  userId          String      @db.Uuid
+  amount          BigInt // foydalanuvchi ko'rsatgan summa
+  creditedAmount  BigInt? // admin tasdiqlagan (haqiqiy) summa
+  status          TopUpStatus @default(PENDING)
+  receiptFile     String // fayl nomi: <id>.<jpg|png|webp>
+  receiptMime     String
+  receiptSha256   String // bir xil chekni takror yuborishni aniqlash uchun
+  note            String?
+  rejectionReason String?
+  reviewedById    String?     @db.Uuid
+  reviewedAt      DateTime?
+  createdAt       DateTime    @default(now())
+
+  user     User               @relation(fields: [userId], references: [id])
+  ledgerTx LedgerTransaction?
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([receiptSha256])
+  @@map("topups")
+}
+
+// ───────── Refresh tokenlar (@nestjs/authentication RefreshTokenStore) ─────────
+
+model RefreshToken {
+  id              String    @id // tokenning SHA-256 (tokenning o'zi saqlanmaydi)
+  familyId        String // bitta kirishdan boshlangan barcha almashtirishlar
+  userId          String
+  createdAt       DateTime
+  expiresAt       DateTime
+  familyExpiresAt DateTime // oila shundan keyin uzaytirilmaydi
+  usedAt          DateTime? // ishlatilgan (almashtirilgan) vaqt; takror ishlatish = o'g'irlik
+  claims          Json?
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([familyExpiresAt])
+  @@map("refresh_tokens")
+}
+
+/// Bekor qilingan oilalar: keyin saqlangan tokenlarga ham ta'sir qilishi uchun alohida jadval
+model RevokedRefreshFamily {
+  familyId  String   @id
+  revokedAt DateTime
+  expiresAt DateTime // shundan keyin yozuv kerak emas (oila baribir tugagan)
+
+  @@index([expiresAt])
+  @@map("revoked_refresh_families")
+}
