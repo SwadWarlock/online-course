@@ -190,9 +190,10 @@ model Enrollment {
   createdAt   DateTime  @default(now())
   completedAt DateTime?
 
-  user   User   @relation(fields: [userId], references: [id])
-  course Course @relation(fields: [courseId], references: [id])
-  order  Order? @relation(fields: [orderId], references: [id])
+  user        User         @relation(fields: [userId], references: [id])
+  course      Course       @relation(fields: [courseId], references: [id])
+  order       Order?       @relation(fields: [orderId], references: [id])
+  certificate Certificate?
 
   @@unique([userId, courseId])
   @@map("enrollments")
@@ -506,4 +507,24 @@ model QuizAttempt {
 
   @@index([userId, lessonId, createdAt])
   @@map("quiz_attempts")
+}
+
+/**
+ * Kursni tugatgan o'quvchiga beriladigan sertifikat. Ism va nomlar berilgan paytdagi nusxa (keyin kurs nomi o'zgarsa ham sertifikat o'zgarmaydi).
+ */
+model Certificate {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique // ommaviy tekshirish kodi
+  enrollmentId String   @unique @db.Uuid
+  userId       String   @db.Uuid
+  courseId     String   @db.Uuid
+  studentName  String
+  courseTitle  String
+  teacherName  String
+  issuedAt     DateTime @default(now())
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("certificates")
 }

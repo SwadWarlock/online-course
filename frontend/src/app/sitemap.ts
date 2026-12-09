@@ -6,6 +6,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/kurslar`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/sertifikat`, changeFrequency: "yearly", priority: 0.2 },
   ];
   let cursor: string | undefined;
   for (let page = 0; page < 50; page++) {

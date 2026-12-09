@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CertificatesModule } from '../certificates/certificates.module.js';
 import { ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { TelegramModule } from '../telegram/telegram.module.js';
@@ -21,6 +22,7 @@ import { PrismaRefreshTokenStore, RefreshTokenStoreRegistration } from './prisma
       }),
     }),
     TelegramModule,
+    CertificatesModule,
   ],
   controllers: [AuthController, MeController, DevLoginController, TelegramWebhookController],
   providers: [

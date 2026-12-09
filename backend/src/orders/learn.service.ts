@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import type { User } from '../generated/prisma/client.js';
 import { coverUrl } from '../courses/cover-image.js';
 import { parseStoredQuiz } from '../lesson-content/quiz.js';
+import { CertificatesService } from '../certificates/certificates.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Dars "ko'rildi" hisoblanadigan ulush (davomiyligi ma'lum darslar uchun) */
@@ -18,13 +19,17 @@ const percentOf = (done: number, total: number) => (total === 0 ? 0 : Math.floor
 /** Sotib olingan kurs mazmuni, "mening kurslarim" va dars progressi. */
 @Injectable()
 export class LearnService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly certificates: CertificatesService,
+  ) {}
 
   async myCourses(userId: string) {
     const rows = await this.prisma.enrollment.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       include: {
+        certificate: { select: { code: true } },
         course: {
           select: {
             id: true,
@@ -46,6 +51,7 @@ export class LearnService {
       coverUrl: coverUrl(e.course.coverFile),
       enrolledAt: e.createdAt,
       completedAt: e.completedAt,
+      certificateCode: e.certificate?.code ?? null,
       progress: progress.get(e.course.id)!,
     }));
   }
@@ -107,6 +113,9 @@ export class LearnService {
       title: course.title,
       description: course.description,
       progress: enrollment ? (await this.progressFor(user.id, [courseId])).get(courseId)! : null,
+      certificateCode: enrollment
+        ? ((await this.prisma.certificate.findUnique({ where: { enrollmentId: enrollment.id }, select: { code: true } }))?.code ?? null)
+        : null,
       modules: course.modules.map((m) => ({
         id: m.id,
         title: m.title,
@@ -174,6 +183,7 @@ export class LearnService {
         where: { userId, courseId, completedAt: null },
         data: { completedAt: now },
       });
+      await this.certificates.issueIfCompleted(userId, courseId); // kurs tugadi: sertifikat (takror bermaydi)
     }
 
     return {

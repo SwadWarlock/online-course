@@ -68,6 +68,7 @@ export interface Progress {
 }
 
 export interface MyCourse {
+  certificateCode: string | null;
   coverUrl: string | null;
   courseId: string;
   slug: string;
@@ -96,6 +97,7 @@ export interface LearnLesson {
 }
 
 export interface LearnCourse {
+  certificateCode: string | null;
   id: string;
   slug: string;
   title: string;
@@ -301,4 +303,13 @@ export interface QuizResult {
 export interface TeacherQuiz {
   passPercent: number;
   questions: { text: string; options: { text: string }[]; correctIndex: number }[];
+}
+
+export interface CertificateInfo {
+  code: string;
+  studentName: string;
+  courseTitle: string;
+  teacherName: string;
+  issuedAt: string;
+  courseSlug: string | null;
 }

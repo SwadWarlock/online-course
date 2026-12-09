@@ -83,6 +83,11 @@ async function MyCourses() {
             <p className="text-sm text-muted">
               {c.progress.completedLessons} / {c.progress.totalLessons} {t.course.lessons}
               {c.completedAt && <span className="ml-2 font-semibold text-good">{t.cabinet.completed}</span>}
+              {c.certificateCode && (
+                <Link href={`/sertifikat/${c.certificateCode}`} className="ml-2 font-semibold text-brand underline">
+                  {t.certificate.myCertificate}
+                </Link>
+              )}
             </p>
             <Link href={`/o-qish/${c.courseId}`} className={`${btnGhost} mt-auto`}>
               {t.cabinet.continue}

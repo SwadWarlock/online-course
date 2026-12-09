@@ -77,6 +77,11 @@ async function Learn({
           </Link>
           <h1 className="text-lg font-extrabold leading-snug">{course.title}</h1>
           {course.progress && <ProgressBar percent={course.progress.percent} label={t.cabinet.progress} />}
+          {course.certificateCode && (
+            <Link href={`/sertifikat/${course.certificateCode}`} className="block rounded-xl bg-good-soft px-3 py-2 text-sm font-semibold text-good hover:opacity-90" data-testid="certificate-banner">
+              🎓 {t.certificate.earned}: {t.certificate.view} →
+            </Link>
+          )}
         </div>
 
         <nav aria-label={t.learn.lessons} className="space-y-3">

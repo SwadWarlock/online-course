@@ -6,7 +6,7 @@ import { UserMenu } from "./user-menu";
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-background/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-line bg-background/90 backdrop-blur print:hidden">
       <div className={`${container} flex h-16 items-center gap-2 sm:gap-4`}>
         <Link href="/" className="text-xl font-extrabold tracking-tight">
           Kurs<span className="text-brand">Hub</span>

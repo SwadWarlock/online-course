@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CertificatesModule } from '../certificates/certificates.module.js';
 import { TelegramModule } from '../telegram/telegram.module.js';
 import { WalletModule } from '../wallet/wallet.module.js';
 import { LearnService } from './learn.service.js';
@@ -14,7 +15,7 @@ import { MockGateway, PaymentGateways } from './payment-gateways.js';
 import { PaymentsService } from './payments.service.js';
 
 @Module({
-  imports: [TelegramModule, WalletModule],
+  imports: [TelegramModule, WalletModule, CertificatesModule],
   controllers: [
     OrdersController,
     LearnController,

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Patch } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
+import { CertificatesService } from '../certificates/certificates.service.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { z } from 'zod';
 import type { User } from '../generated/prisma/client.js';
@@ -15,6 +16,7 @@ export class MeController {
   constructor(
     private readonly ledger: LedgerService,
     private readonly prisma: PrismaService,
+    private readonly certificates: CertificatesService,
   ) {}
 
   @Get()
@@ -34,6 +36,7 @@ export class MeController {
   @Can.Anyone()
   async update(@CurrentUser('id') uid: string, @Body({ schema: updateSchema }) b: z.infer<typeof updateSchema>) {
     const user = await this.prisma.user.update({ where: { id: uid }, data: { name: b.name } });
+    await this.certificates.renameStudent(uid, b.name); // berilgan sertifikatlarda ham yangi ism
     return { id: user.id, name: user.name };
   }
 }
