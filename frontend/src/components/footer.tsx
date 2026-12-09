@@ -10,9 +10,23 @@ export function Footer() {
           <span>
             © {t.brand}. {t.footer.rights}
           </span>
-          <Link href="/sertifikat" className="hover:underline">
-            {t.certificate.verifyTitle}
-          </Link>
+          <nav aria-label={t.footer.links} className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link href="/ustozlar-uchun" className="hover:underline">
+              {t.teacherGuide.title}
+            </Link>
+            <Link href="/shartlar" className="hover:underline">
+              {t.legal.terms}
+            </Link>
+            <Link href="/maxfiylik" className="hover:underline">
+              {t.legal.privacy}
+            </Link>
+            <Link href="/oferta" className="hover:underline">
+              {t.legal.offer}
+            </Link>
+            <Link href="/sertifikat" className="hover:underline">
+              {t.certificate.verifyTitle}
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>

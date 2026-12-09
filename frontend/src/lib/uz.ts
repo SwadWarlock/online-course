@@ -389,6 +389,20 @@ export const t = {
     bioHint: "Kurs sahifasida koʻrinadi. Kamida 20 belgi.",
     role: { STUDENT: "Oʻquvchi", TEACHER: "Ustoz", ADMIN: "Administrator" },
   },
+  legal: {
+    terms: "Foydalanish shartlari",
+    privacy: "Maxfiylik siyosati",
+    offer: "Ommaviy oferta",
+    updated: "Yangilangan",
+    sampleNotice: "Bu namunaviy matn. Sariq rangdagi [qavs] ichidagi joylar kompaniya maʼlumotlari yoki biznes qarori bilan toʻldirilishi va eʼlon qilishdan oldin yurist tomonidan koʻrib chiqilishi kerak.",
+    consent: "Davom etib, siz",
+    consentAnd: "va",
+    consentEnd: "ga rozilik bildirasiz.",
+  },
+  teacherGuide: {
+    title: "Ustozlar uchun qoʻllanma",
+    intro: "Kursingizni tayyorlash, yuklash va sotishni boshlash uchun qisqa yoʻriqnoma.",
+  },
   certificate: {
     title: "Sertifikat",
     heading: "Muvaffaqiyat sertifikati",
@@ -461,6 +475,7 @@ export const t = {
   },
 
   footer: {
+    links: "Foydali havolalar",
     rights: "Barcha huquqlar himoyalangan.",
   },
 } as const;

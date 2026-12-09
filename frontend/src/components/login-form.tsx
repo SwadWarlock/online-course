@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { normalizePhone, safeNext } from "@/lib/format";
@@ -96,6 +97,17 @@ export function LoginForm({ next }: { next?: string }) {
           <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
             {busy ? t.login.sending : t.login.getCode}
           </button>
+          <p className="text-center text-xs text-muted">
+            {t.legal.consent}{" "}
+            <Link href="/shartlar" className="underline">
+              {t.legal.terms}
+            </Link>{" "}
+            {t.legal.consentAnd}{" "}
+            <Link href="/maxfiylik" className="underline">
+              {t.legal.privacy}
+            </Link>
+            {t.legal.consentEnd}
+          </p>
         </form>
       ) : (
         <form onSubmit={verify} className="space-y-5" noValidate>
