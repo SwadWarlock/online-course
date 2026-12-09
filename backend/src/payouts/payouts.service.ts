@@ -9,6 +9,7 @@ import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
 import { BalanceService } from './balance.service.js';
+import { M } from '../common/messages.js';
 
 type Tx = Prisma.TransactionClient;
 const fmt = (n: bigint) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -74,7 +75,7 @@ export class PayoutsService {
   /** Admin pulni qo'lda o'tkazgach "to'landi" deb belgilaydi: ledgerga yoziladi. */
   async markPaid(adminId: string, payoutId: string, externalRef?: string) {
     const payout = await this.prisma.payout.findUnique({ where: { id: payoutId } });
-    if (!payout) throw new NotFoundException('So‘rov topilmadi');
+    if (!payout) throw new NotFoundException(M.sorovTopilmadi);
 
     await this.ledger.ensureTeacherAccount(payout.teacherId);
     await this.prisma.$transaction(async (tx) => {
@@ -85,7 +86,7 @@ export class PayoutsService {
         data: { status: 'PAID', processedAt: new Date(), processedById: adminId, externalRef },
       });
       if (changed.count === 0) {
-        throw new ConflictException('So‘rov allaqachon ko‘rib chiqilgan');
+        throw new ConflictException(M.sorovAllaqachonKoribChiqilgan);
       }
 
       // So'rovdan keyin qaytarishlar qoldiqni kamaytirgan bo'lishi mumkin
@@ -117,7 +118,7 @@ export class PayoutsService {
 
   async reject(adminId: string, payoutId: string, reason: string) {
     const payout = await this.prisma.payout.findUnique({ where: { id: payoutId } });
-    if (!payout) throw new NotFoundException('So‘rov topilmadi');
+    if (!payout) throw new NotFoundException(M.sorovTopilmadi);
 
     const changed = await this.prisma.payout.updateMany({
       where: { id: payoutId, status: 'REQUESTED' },
@@ -128,7 +129,7 @@ export class PayoutsService {
         processedById: adminId,
       },
     });
-    if (changed.count === 0) throw new ConflictException('So‘rov allaqachon ko‘rib chiqilgan');
+    if (changed.count === 0) throw new ConflictException(M.sorovAllaqachonKoribChiqilgan);
 
     await this.notifier.notifyUser(
       payout.teacherId,

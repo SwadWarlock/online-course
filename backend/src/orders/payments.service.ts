@@ -9,6 +9,7 @@ import { saleEntries, splitSale } from '../billing/sale-split.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
+import { M } from '../common/messages.js';
 
 export interface SettleInput {
   orderId: string;
@@ -40,16 +41,16 @@ export class PaymentsService {
       where: { id: input.orderId },
       include: { course: { select: { teacherId: true, title: true } } },
     });
-    if (!order) throw new NotFoundException('Buyurtma topilmadi');
+    if (!order) throw new NotFoundException(M.buyurtmaTopilmadi);
     if (order.provider !== input.provider) {
-      throw new ConflictException('To‘lov usuli buyurtmaga mos emas');
+      throw new ConflictException(M.tolovUsuliBuyurtmagaMosEmas);
     }
     if (order.status === 'PAID') return this.alreadyPaid(order.providerTxnId, input);
     if (order.status !== 'PENDING') {
       throw new ConflictException(`Buyurtma holati ${order.status}: to‘lab bo‘lmaydi`);
     }
     if (order.amount !== input.amount) {
-      throw new BadRequestException('To‘lov summasi buyurtma summasiga mos emas');
+      throw new BadRequestException(M.tolovSummasiBuyurtmaSummasigaMos);
     }
 
     await this.ledger.ensureTeacherAccount(order.course.teacherId);
@@ -82,7 +83,7 @@ export class PaymentsService {
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
         // (provider, providerTxnId) boshqa buyurtmada ishlatilgan
-        throw new ConflictException('Bu tranzaksiya ID allaqachon ishlatilgan');
+        throw new ConflictException(M.buTranzaksiyaIdAllaqachonIshlatilgan);
       }
       throw err;
     }
@@ -107,7 +108,7 @@ export class PaymentsService {
   /** Takroriy chaqiruv: xuddi shu tranzaksiya bo'lsa muvaffaqiyat, boshqasi bo'lsa ziddiyat. */
   private alreadyPaid(storedTxnId: string | null, input: SettleInput) {
     if (storedTxnId !== input.providerTxnId) {
-      throw new ConflictException('Buyurtma boshqa tranzaksiya bilan allaqachon to‘langan');
+      throw new ConflictException(M.buyurtmaBoshqaTranzaksiyaBilanAllaqachon);
     }
     return { orderId: input.orderId, status: 'PAID' as const, duplicate: true };
   }
@@ -121,7 +122,7 @@ export class PaymentsService {
       where: { id: orderId },
       include: { course: { select: { teacherId: true, title: true } } },
     });
-    if (!order) throw new NotFoundException('Buyurtma topilmadi');
+    if (!order) throw new NotFoundException(M.buyurtmaTopilmadi);
 
     await this.prisma.$transaction(async (tx) => {
       const changed = await tx.order.updateMany({

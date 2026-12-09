@@ -9,6 +9,7 @@ import { saleTerms } from '../billing/sale-terms.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaymentGateways } from './payment-gateways.js';
+import { M } from '../common/messages.js';
 
 const PENDING_REUSE_MS = 30 * 60_000;
 
@@ -31,21 +32,21 @@ export class OrdersService {
     }
 
     const gateway = this.gateways.get(input.provider);
-    if (!gateway) throw new BadRequestException('Bu to‘lov usuli hozircha mavjud emas');
+    if (!gateway) throw new BadRequestException(M.buTolovUsuliHozirchaMavjud);
 
     const course = await this.prisma.course.findFirst({
       where: { id: input.courseId, status: 'PUBLISHED' },
       include: { teacher: true },
     });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
     if (course.teacherId === studentId) {
-      throw new BadRequestException('O‘z kursingizni sotib ola olmaysiz');
+      throw new BadRequestException(M.ozKursingizniSotibOlaOlmaysiz);
     }
 
     const enrolled = await this.prisma.enrollment.findUnique({
       where: { userId_courseId: { userId: studentId, courseId: course.id } },
     });
-    if (enrolled) throw new ConflictException('Bu kurs allaqachon sizda bor');
+    if (enrolled) throw new ConflictException(M.buKursAllaqachonSizdaBor);
 
     // Shu kurs va usul bo'yicha yaqinda ochilgan, to'lanmagan buyurtma qayta ishlatiladi
     const existing = await this.prisma.order.findFirst({
@@ -116,7 +117,7 @@ export class OrdersService {
       where: { id: orderId, studentId },
       include: { course: { select: { title: true, slug: true } } },
     });
-    if (!order) throw new NotFoundException('Buyurtma topilmadi');
+    if (!order) throw new NotFoundException(M.buyurtmaTopilmadi);
     const checkout =
       order.status === 'PENDING' ? this.gateways.get(order.provider)?.checkout(order.id) : undefined;
     return { ...this.view(order, checkout), course: order.course };

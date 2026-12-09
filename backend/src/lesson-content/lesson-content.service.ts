@@ -20,6 +20,7 @@ import { LearnService } from '../orders/learn.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { checkLessonFile, LESSON_FILE_KEY, MAX_LESSON_FILE_BYTES } from './lesson-file.js';
 import { buildQuiz, gradeQuiz, parseStoredQuiz, studentQuiz, teacherQuiz, type QuizInput } from './quiz.js';
+import { M } from '../common/messages.js';
 
 const EDITABLE = ['DRAFT', 'PUBLISHED'];
 
@@ -30,7 +31,7 @@ class ByteLimit extends Transform {
   }
   override _transform(chunk: Buffer, _enc: BufferEncoding, cb: (err?: Error | null, data?: Buffer) => void) {
     this.bytes += chunk.length;
-    if (this.bytes > this.max) return cb(new PayloadTooLargeException('Fayl hajmi chegaradan oshdi (eng ko‘pi 50 MB)'));
+    if (this.bytes > this.max) return cb(new PayloadTooLargeException(M.faylHajmiChegaradanOshdiEng));
     cb(null, chunk);
   }
 }
@@ -52,11 +53,11 @@ export class LessonContentService {
 
   async setFile(teacherId: string, lessonId: string, rawName: string, req: Request) {
     const lesson = await this.ownedEditable(teacherId, lessonId);
-    if (lesson.type !== 'FILE') throw new BadRequestException('Bu dars fayl turida emas');
+    if (lesson.type !== 'FILE') throw new BadRequestException(M.buDarsFaylTuridaEmas);
 
     const declared = Number(req.headers['content-length']);
     if (Number.isFinite(declared) && declared > MAX_LESSON_FILE_BYTES) {
-      throw new PayloadTooLargeException('Fayl hajmi chegaradan oshdi (eng ko‘pi 50 MB)');
+      throw new PayloadTooLargeException(M.faylHajmiChegaradanOshdiEng);
     }
 
     await mkdir(this.dir, { recursive: true });
@@ -65,7 +66,7 @@ export class LessonContentService {
     const limiter = new ByteLimit(MAX_LESSON_FILE_BYTES);
     try {
       await pipeline(req, limiter, createWriteStream(path, { flags: 'wx' }));
-      if (limiter.bytes === 0) throw new BadRequestException('Fayl bo‘sh');
+      if (limiter.bytes === 0) throw new BadRequestException(M.faylBosh);
 
       const head = Buffer.alloc(16);
       const fh = await open(path, 'r');
@@ -75,7 +76,7 @@ export class LessonContentService {
         await fh.close();
       }
       const checked = checkLessonFile(rawName, head);
-      if (!checked) throw new BadRequestException('Ruxsat etilgan fayllar: PDF, DOCX, XLSX, PPTX, ZIP, PNG, JPG (nomi va mazmuni mos bo‘lishi kerak)');
+      if (!checked) throw new BadRequestException(M.ruxsatEtilganFayllarPdfDocx);
 
       const previous = lesson.fileKey;
       await this.prisma.lesson.update({ where: { id: lessonId }, data: { fileKey: key, fileName: checked.name, fileSize: limiter.bytes } });
@@ -104,7 +105,7 @@ export class LessonContentService {
 
   async setQuiz(teacherId: string, lessonId: string, input: QuizInput) {
     const lesson = await this.ownedEditable(teacherId, lessonId);
-    if (lesson.type !== 'QUIZ') throw new BadRequestException('Bu dars test turida emas');
+    if (lesson.type !== 'QUIZ') throw new BadRequestException(M.buDarsTestTuridaEmas);
     const quiz = buildQuiz(input);
     await this.prisma.lesson.update({ where: { id: lessonId }, data: { quiz: quiz as unknown as Prisma.InputJsonValue } });
     return teacherQuiz(quiz);
@@ -112,7 +113,7 @@ export class LessonContentService {
 
   async getQuizForTeacher(teacherId: string, lessonId: string) {
     const lesson = await this.prisma.lesson.findFirst({ where: { id: lessonId, module: { course: { teacherId } } } });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     const quiz = parseStoredQuiz(lesson.quiz);
     return quiz ? teacherQuiz(quiz) : null;
   }
@@ -125,15 +126,15 @@ export class LessonContentService {
       where: { id: lessonId },
       include: { module: { include: { course: { select: { id: true, teacherId: true, status: true } } } } },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     const course = lesson.module.course;
     const privileged = user.role === 'ADMIN' || course.teacherId === user.id;
     const enrolled = privileged
       ? true
       : Boolean(await this.prisma.enrollment.findUnique({ where: { userId_courseId: { userId: user.id, courseId: course.id } }, select: { id: true } }));
     if (!enrolled) {
-      if (course.status !== 'PUBLISHED') throw new NotFoundException('Dars topilmadi');
-      throw new ForbiddenException('Bu darsga kirish uchun avval kursni sotib oling');
+      if (course.status !== 'PUBLISHED') throw new NotFoundException(M.darsTopilmadi);
+      throw new ForbiddenException(M.buDarsgaKirishUchunAvval);
     }
     return { lesson, enrolledStudent: !privileged };
   }
@@ -141,18 +142,18 @@ export class LessonContentService {
   async openFile(user: User, lessonId: string) {
     const { lesson } = await this.accessible(user, lessonId);
     if (lesson.type !== 'FILE' || !lesson.fileKey || !lesson.fileName || !LESSON_FILE_KEY.test(lesson.fileKey)) {
-      throw new NotFoundException('Fayl topilmadi');
+      throw new NotFoundException(M.faylTopilmadi);
     }
     const path = join(this.dir, lesson.fileKey);
-    if (!(await stat(path).catch(() => null))?.isFile()) throw new NotFoundException('Fayl topilmadi');
+    if (!(await stat(path).catch(() => null))?.isFile()) throw new NotFoundException(M.faylTopilmadi);
     return { stream: new StreamableFile(createReadStream(path)), name: lesson.fileName };
   }
 
   async quizForStudent(user: User, lessonId: string) {
     const { lesson, enrolledStudent } = await this.accessible(user, lessonId);
-    if (lesson.type !== 'QUIZ') throw new BadRequestException('Bu dars test turida emas');
+    if (lesson.type !== 'QUIZ') throw new BadRequestException(M.buDarsTestTuridaEmas);
     const quiz = parseStoredQuiz(lesson.quiz);
-    if (!quiz) throw new NotFoundException('Test hali tayyor emas');
+    if (!quiz) throw new NotFoundException(M.testHaliTayyorEmas);
     const attempts = enrolledStudent
       ? await this.prisma.quizAttempt.findMany({
           where: { userId: user.id, lessonId },
@@ -173,13 +174,13 @@ export class LessonContentService {
   /** Topshirish: server baholaydi; o'tgan bo'lsa dars tugatilgan hisoblanadi */
   async attempt(user: User, lessonId: string, answers: { questionId: string; optionId: string }[]) {
     const { lesson, enrolledStudent } = await this.accessible(user, lessonId);
-    if (!enrolledStudent) throw new ConflictException('Testni faqat kursga yozilgan o‘quvchi topshiradi');
-    if (lesson.type !== 'QUIZ') throw new BadRequestException('Bu dars test turida emas');
+    if (!enrolledStudent) throw new ConflictException(M.testniFaqatKursgaYozilganOquvchi);
+    if (lesson.type !== 'QUIZ') throw new BadRequestException(M.buDarsTestTuridaEmas);
     const quiz = parseStoredQuiz(lesson.quiz);
-    if (!quiz) throw new NotFoundException('Test hali tayyor emas');
+    if (!quiz) throw new NotFoundException(M.testHaliTayyorEmas);
 
     const graded = gradeQuiz(quiz, answers);
-    if (!graded) throw new BadRequestException('Barcha savollarga bittadan javob bering');
+    if (!graded) throw new BadRequestException(M.barchaSavollargaBittadanJavobBering);
 
     await this.prisma.quizAttempt.create({
       data: { userId: user.id, lessonId, scorePercent: graded.scorePercent, passed: graded.passed, answers },
@@ -205,9 +206,9 @@ export class LessonContentService {
       where: { id: lessonId, module: { course: { teacherId } } },
       include: { module: { select: { course: { select: { status: true } } } } },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     if (!EDITABLE.includes(lesson.module.course.status)) {
-      throw new ConflictException('Kurs hozir tahrirlanmaydi (ko‘rib chiqilmoqda yoki arxivlangan)');
+      throw new ConflictException(M.kursHozirTahrirlanmaydiKoribChiqilmoqda);
     }
     return lesson;
   }

@@ -15,6 +15,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
 import { VideoStorage } from '../video/video-storage.service.js';
 import { makeSlug } from './slug.js';
+import { M } from '../common/messages.js';
 
 type PrismaErr = Prisma.PrismaClientKnownRequestError;
 const isPrismaError = (err: unknown, code: string): err is PrismaErr =>
@@ -97,12 +98,12 @@ export class CoursesService {
         });
         return courseView(course);
       } catch (err) {
-        if (isPrismaError(err, 'P2003')) throw new BadRequestException('Kategoriya topilmadi');
+        if (isPrismaError(err, 'P2003')) throw new BadRequestException(M.kategoriyaTopilmadi);
         if (isPrismaError(err, 'P2002')) continue; // slug to'qnashuvi: boshqa qo'shimcha bilan qayta
         throw err;
       }
     }
-    throw new ConflictException('Kurs yaratib bo‘lmadi, qayta urinib ko‘ring');
+    throw new ConflictException(M.kursYaratibBolmadiQaytaUrinib);
   }
 
   async listMine(teacherId: string) {
@@ -128,7 +129,7 @@ export class CoursesService {
         },
       },
     });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
 
     // Navbatdagi (UPLOADED) videolar uchun oldinda nechta tugamagan video borligi
     const queue = new Map<string, number>();
@@ -189,7 +190,7 @@ export class CoursesService {
       });
       return courseView(course);
     } catch (err) {
-      if (isPrismaError(err, 'P2003')) throw new BadRequestException('Kategoriya topilmadi');
+      if (isPrismaError(err, 'P2003')) throw new BadRequestException(M.kategoriyaTopilmadi);
       throw err;
     }
   }
@@ -200,7 +201,7 @@ export class CoursesService {
       where: { id: courseId, teacherId },
       include: { modules: { include: { _count: { select: { lessons: true } } } } },
     });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
 
     const problems: string[] = [];
     if (!course.description || course.description.length < 50) {
@@ -428,7 +429,7 @@ export class CoursesService {
     try {
       return await this.prisma.category.create({ data: input });
     } catch (err) {
-      if (isPrismaError(err, 'P2002')) throw new ConflictException('Bunday slug mavjud');
+      if (isPrismaError(err, 'P2002')) throw new ConflictException(M.bundaySlugMavjud);
       throw err;
     }
   }
@@ -437,7 +438,7 @@ export class CoursesService {
 
   private async requireAfterTransition(courseId: string, changedCount: number) {
     const course = await this.prisma.course.findUnique({ where: { id: courseId } });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
     if (changedCount === 0) {
       throw new ConflictException(`Kurs ko‘rib chiqish holatida emas (${course.status})`);
     }
@@ -446,7 +447,7 @@ export class CoursesService {
 
   private async editableCourse(teacherId: string, courseId: string) {
     const course = await this.prisma.course.findFirst({ where: { id: courseId, teacherId } });
-    if (!course) throw new NotFoundException('Kurs topilmadi'); // boshqaning kursi ham 404
+    if (!course) throw new NotFoundException(M.kursTopilmadi); // boshqaning kursi ham 404
     this.assertEditable(course.status);
     return course;
   }
@@ -456,7 +457,7 @@ export class CoursesService {
       where: { id: moduleId, course: { teacherId } },
       include: { course: { select: { status: true } } },
     });
-    if (!module) throw new NotFoundException('Modul topilmadi');
+    if (!module) throw new NotFoundException(M.modulTopilmadi);
     this.assertEditable(module.course.status);
     return module;
   }
@@ -466,7 +467,7 @@ export class CoursesService {
       where: { id: lessonId, module: { course: { teacherId } } },
       include: { module: { select: { course: { select: { status: true } } } } },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     this.assertEditable(lesson.module.course.status);
     return lesson;
   }
@@ -487,7 +488,7 @@ export class CoursesService {
       new Set(given).size === given.length &&
       given.every((id) => existing.includes(id));
     if (!ok) {
-      throw new BadRequestException('Ro‘yxat mavjud elementlarning aynan o‘zini o‘z ichiga olishi kerak');
+      throw new BadRequestException(M.royxatMavjudElementlarningAynanOzini);
     }
   }
 
@@ -501,6 +502,6 @@ export class CoursesService {
         throw err;
       }
     }
-    throw new ConflictException('Joylashtirib bo‘lmadi, qayta urinib ko‘ring');
+    throw new ConflictException(M.joylashtiribBolmadiQaytaUrinibKoring);
   }
 }

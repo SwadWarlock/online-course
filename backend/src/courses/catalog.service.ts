@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NO_RATING, ratingsFor } from '../reviews/ratings.js';
 import { coverUrl } from './cover-image.js';
+import { M } from '../common/messages.js';
 
 /** Ommaviy katalog: faqat e'lon qilingan kurslar. Dars matni va video bu yerda berilmaydi. */
 @Injectable()
@@ -68,7 +69,7 @@ export class CatalogService {
         },
       },
     });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
     const rating = (await ratingsFor(this.prisma, [course.id])).get(course.id) ?? NO_RATING;
 
     return {

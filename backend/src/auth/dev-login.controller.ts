@@ -4,6 +4,7 @@ import { Public, TokenService } from '@nestjs/authentication';
 import { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { normalizeUzPhone } from './phone.js';
+import { M } from '../common/messages.js';
 
 const loginSchema = z.object({ phone: z.string().min(9).max(20) });
 
@@ -40,7 +41,7 @@ export class DevLoginController implements OnModuleInit {
     if (!this.enabled) throw new NotFoundException();
     const phone = normalizeUzPhone(body.phone);
     const user = phone ? await this.prisma.user.findUnique({ where: { phone } }) : null;
-    if (!user || user.isBlocked) throw new NotFoundException('Foydalanuvchi topilmadi');
+    if (!user || user.isBlocked) throw new NotFoundException(M.foydalanuvchiTopilmadi);
     return this.tokens.issue(user.id, { method: 'dev' });
   }
 }

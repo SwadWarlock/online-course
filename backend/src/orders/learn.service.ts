@@ -4,6 +4,7 @@ import { coverUrl } from '../courses/cover-image.js';
 import { parseStoredQuiz } from '../lesson-content/quiz.js';
 import { CertificatesService } from '../certificates/certificates.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { M } from '../common/messages.js';
 
 /** Dars "ko'rildi" hisoblanadigan ulush (davomiyligi ma'lum darslar uchun) */
 const COMPLETE_RATIO = 0.9;
@@ -87,7 +88,7 @@ export class LearnService {
         },
       },
     });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
 
     const privileged = user.role === 'ADMIN' || course.teacherId === user.id;
     const enrollment = await this.prisma.enrollment.findUnique({
@@ -95,8 +96,8 @@ export class LearnService {
     });
     if (!privileged && !enrollment) {
       // E'lon qilinmagan kurs mavjudligini oshkor qilmaymiz
-      if (course.status !== 'PUBLISHED') throw new NotFoundException('Kurs topilmadi');
-      throw new ForbiddenException('Bu kursga kirish uchun avval sotib oling');
+      if (course.status !== 'PUBLISHED') throw new NotFoundException(M.kursTopilmadi);
+      throw new ForbiddenException(M.buKursgaKirishUchunAvval);
     }
 
     // Progress faqat o'quvchi uchun (ustoz/admin ko'rib chiqayotgan bo'lsa yo'q)
@@ -148,13 +149,13 @@ export class LearnService {
       where: { id: lessonId },
       include: { module: { select: { courseId: true } } },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     const courseId = lesson.module.courseId;
 
     const enrollment = await this.prisma.enrollment.findUnique({
       where: { userId_courseId: { userId, courseId } },
     });
-    if (!enrollment) throw new ForbiddenException('Bu kursga yozilmagansiz');
+    if (!enrollment) throw new ForbiddenException(M.buKursgaYozilmagansiz);
 
     // Davomiylikdan oshib ketgan qiymat noto'g'ri mijozdan: kesamiz
     const watched = lesson.durationSec

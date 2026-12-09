@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/bff";
 import { API_URL, relay, uploadGuard } from "@/lib/upload-bff";
+import { t } from "@/lib/uz";
 
 type Ctx = RouteContext<"/api/upload/video-session/[lessonId]/[uploadId]">;
 
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   try {
     return relay(await fetch(`${API_URL}/lessons/${lessonId}/video/uploads/${uploadId}`, { headers: { authorization: `Bearer ${g.token}` } }));
   } catch {
-    return jsonError("Server bilan aloqa yoʻq", 503);
+    return jsonError(t.errors.noConnection, 503);
   }
 }
 
@@ -22,8 +23,8 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   const g = await uploadGuard(req, { lessonId, uploadId });
   if ("error" in g) return g.error;
   const offset = Number(req.nextUrl.searchParams.get("offset"));
-  if (!Number.isInteger(offset) || offset < 0) return jsonError("Joy notoʻgʻri", 400);
-  if (!req.body) return jsonError("Bo'lak yoʻq", 400);
+  if (!Number.isInteger(offset) || offset < 0) return jsonError(t.errors.joyNotogri, 400);
+  if (!req.body) return jsonError(t.errors.bolakYoq, 400);
   try {
     return relay(
       await fetch(`${API_URL}/lessons/${lessonId}/video/uploads/${uploadId}?offset=${offset}`, {
@@ -34,7 +35,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
       } as RequestInit & { duplex: "half" }),
     );
   } catch {
-    return jsonError("Server bilan aloqa yoʻq", 503);
+    return jsonError(t.errors.noConnection, 503);
   }
 }
 
@@ -45,6 +46,6 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   try {
     return relay(await fetch(`${API_URL}/lessons/${lessonId}/video/uploads/${uploadId}`, { method: "DELETE", headers: { authorization: `Bearer ${g.token}` } }));
   } catch {
-    return jsonError("Server bilan aloqa yoʻq", 503);
+    return jsonError(t.errors.noConnection, 503);
   }
 }

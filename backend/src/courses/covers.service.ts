@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { readLimitedBody } from '../wallet/read-body.js';
 import { COVER_FILE, coverFileName, coverUrl, MAX_COVER_BYTES } from './cover-image.js';
+import { M } from '../common/messages.js';
 
 /** Kurs muqovasi: ustoz yuklaydi (JPEG/PNG/WebP, ≤ 2 MB), hamma ko'radi. */
 @Injectable()
@@ -22,14 +23,14 @@ export class CoversService {
 
   async set(teacherId: string, courseId: string, req: Request) {
     const course = await this.prisma.course.findFirst({ where: { id: courseId, teacherId } });
-    if (!course) throw new NotFoundException('Kurs topilmadi'); // boshqaning kursi ham 404
+    if (!course) throw new NotFoundException(M.kursTopilmadi); // boshqaning kursi ham 404
     if (course.status === 'IN_REVIEW' || course.status === 'ARCHIVED') {
-      throw new BadRequestException('Bu holatdagi kursni tahrirlab bo‘lmaydi');
+      throw new BadRequestException(M.buHolatdagiKursniTahrirlabBolmaydi);
     }
 
     const body = await readLimitedBody(req, MAX_COVER_BYTES);
     const file = coverFileName(body);
-    if (!file) throw new BadRequestException('Faqat JPEG, PNG yoki WebP rasm yuklash mumkin');
+    if (!file) throw new BadRequestException(M.faqatJpegPngYokiWebp);
 
     await mkdir(this.dir, { recursive: true });
     await writeFile(join(this.dir, file.name), body); // xesh bir xil bo'lsa, mazmun ham bir xil
@@ -40,7 +41,7 @@ export class CoversService {
 
   async remove(teacherId: string, courseId: string) {
     const course = await this.prisma.course.findFirst({ where: { id: courseId, teacherId } });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
     if (course.coverFile) {
       await this.prisma.course.update({ where: { id: courseId }, data: { coverFile: null } });
       await this.dropIfUnused(course.coverFile);

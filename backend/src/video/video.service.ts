@@ -22,6 +22,7 @@ import { VideoStorage } from './video-storage.service.js';
 import { signVideoToken, verifyVideoToken } from './video-token.js';
 import { VideoTranscoder } from './video-transcoder.service.js';
 import { VideoConfig } from './video.config.js';
+import { M } from '../common/messages.js';
 
 const EDITABLE: CourseStatus[] = ['DRAFT', 'PUBLISHED'];
 
@@ -34,7 +35,7 @@ class ByteLimit extends Transform {
   override _transform(chunk: Buffer, _enc: BufferEncoding, cb: (err?: Error | null, data?: Buffer) => void) {
     this.bytes += chunk.length;
     if (this.bytes > this.max) {
-      return cb(new PayloadTooLargeException('Fayl hajmi chegaradan oshdi'));
+      return cb(new PayloadTooLargeException(M.faylHajmiChegaradanOshdi));
     }
     cb(null, chunk);
   }
@@ -63,18 +64,18 @@ export class VideoService {
       where: { id: lessonId, module: { course: { teacherId } } },
       include: { video: true, module: { select: { course: { select: { status: true } } } } },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     if (!EDITABLE.includes(lesson.module.course.status)) {
-      throw new ConflictException('Kurs hozir tahrirlanmaydi (ko‘rib chiqilmoqda yoki arxivlangan)');
+      throw new ConflictException(M.kursHozirTahrirlanmaydiKoribChiqilmoqda);
     }
-    if (lesson.type !== 'VIDEO') throw new BadRequestException('Bu dars video turida emas');
+    if (lesson.type !== 'VIDEO') throw new BadRequestException(M.buDarsVideoTuridaEmas);
     if (lesson.video?.status === 'PROCESSING') {
-      throw new ConflictException('Oldingi video hozir qayta ishlanmoqda, tugashini kuting');
+      throw new ConflictException(M.oldingiVideoHozirQaytaIshlanmoqda);
     }
 
     const declared = Number(req.headers['content-length']);
     if (Number.isFinite(declared) && declared > this.config.maxUploadBytes) {
-      throw new PayloadTooLargeException('Fayl hajmi chegaradan oshdi');
+      throw new PayloadTooLargeException(M.faylHajmiChegaradanOshdi);
     }
 
     const assetId = randomUUID();
@@ -84,13 +85,13 @@ export class VideoService {
 
     try {
       await pipeline(req, limiter, createWriteStream(dest));
-      if (limiter.bytes === 0) throw new BadRequestException('Fayl bo‘sh');
+      if (limiter.bytes === 0) throw new BadRequestException(M.faylBosh);
 
       return await this.finalize(lessonId, lesson.video, assetId, dest, limiter.bytes);
     } catch (err) {
       await rm(dest, { force: true }).catch(() => undefined);
       if (err instanceof Error && !('getStatus' in err) && (err as NodeJS.ErrnoException).code === 'ERR_STREAM_PREMATURE_CLOSE') {
-        throw new BadRequestException('Yuklash to‘xtatildi');
+        throw new BadRequestException(M.yuklashToxtatildi);
       }
       throw err;
     }
@@ -108,7 +109,7 @@ export class VideoService {
     bytes: number,
   ) {
     const info = await this.transcoder.probe(dest).catch(() => {
-      throw new BadRequestException('Fayl video emas yoki buzilgan');
+      throw new BadRequestException(M.faylVideoEmasYokiBuzilgan);
     });
     if (info.durationSec > this.config.maxDurationSec) {
       throw new BadRequestException(
@@ -133,7 +134,7 @@ export class VideoService {
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictException('Shu dars uchun boshqa video yuklanmoqda');
+        throw new ConflictException(M.shuDarsUchunBoshqaVideo);
       }
       throw err;
     }
@@ -148,7 +149,7 @@ export class VideoService {
       where: { id: lessonId, module: { course: { teacherId } } },
       include: { video: true },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     const v = lesson.video;
     if (!v) return { status: 'NONE' as const };
     // Navbat: o'zidan oldin kelgan, hali tugamagan videolar soni (0 = navbat sizniki yoki ishlanmoqda)
@@ -171,12 +172,12 @@ export class VideoService {
       where: { id: lessonId, module: { course: { teacherId } } },
       include: { video: true, module: { select: { course: { select: { status: true } } } } },
     });
-    if (!lesson?.video) throw new NotFoundException('Video topilmadi');
+    if (!lesson?.video) throw new NotFoundException(M.videoTopilmadi);
     if (!EDITABLE.includes(lesson.module.course.status)) {
-      throw new ConflictException('Kurs hozir tahrirlanmaydi');
+      throw new ConflictException(M.kursHozirTahrirlanmaydi);
     }
     if (lesson.video.status === 'PROCESSING') {
-      throw new ConflictException('Video hozir qayta ishlanmoqda');
+      throw new ConflictException(M.videoHozirQaytaIshlanmoqda);
     }
     await this.prisma.$transaction([
       this.prisma.videoAsset.delete({ where: { id: lesson.video.id } }),
@@ -199,7 +200,7 @@ export class VideoService {
         module: { select: { courseId: true, course: { select: { teacherId: true, status: true } } } },
       },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     const course = lesson.module.course;
 
     const privileged = user.role === 'ADMIN' || course.teacherId === user.id;
@@ -211,13 +212,13 @@ export class VideoService {
         where: { userId_courseId: { userId: user.id, courseId: lesson.module.courseId } },
       }));
     if (!enrolled) {
-      if (course.status !== 'PUBLISHED') throw new NotFoundException('Dars topilmadi');
-      throw new ForbiddenException('Bu videoni ko‘rish uchun kursni sotib oling');
+      if (course.status !== 'PUBLISHED') throw new NotFoundException(M.darsTopilmadi);
+      throw new ForbiddenException(M.buVideoniKorishUchunKursni);
     }
 
-    if (!lesson.video) throw new NotFoundException('Bu darsda video yo‘q');
+    if (!lesson.video) throw new NotFoundException(M.buDarsdaVideoYoq);
     if (lesson.video.status !== 'READY') {
-      throw new ConflictException('Video hali tayyor emas, birozdan keyin urinib ko‘ring');
+      throw new ConflictException(M.videoHaliTayyorEmasBirozdan);
     }
 
     const expires = Math.floor(Date.now() / 1000) + this.config.tokenTtlSec;
@@ -233,7 +234,7 @@ export class VideoService {
 
   private authorize(assetId: string, token: string | undefined) {
     const claims = verifyVideoToken(token, assetId, this.config.tokenSecret);
-    if (!claims) throw new ForbiddenException('Havola yaroqsiz yoki muddati tugagan');
+    if (!claims) throw new ForbiddenException(M.havolaYaroqsizYokiMuddatiTugagan);
     return claims;
   }
 

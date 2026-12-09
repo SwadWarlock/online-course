@@ -18,6 +18,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
 import { readLimitedBody } from './read-body.js';
 import { detectReceiptImage, RECEIPT_FILE } from './receipt-image.js';
+import { M } from '../common/messages.js';
 
 export const TOPUP_MIN = 10_000;
 export const TOPUP_MAX = 50_000_000;
@@ -69,16 +70,16 @@ export class TopUpsService {
     }
 
     const body = await readLimitedBody(req, MAX_RECEIPT_BYTES);
-    if (body.length === 0) throw new BadRequestException('Chek rasmi yuborilmadi');
+    if (body.length === 0) throw new BadRequestException(M.chekRasmiYuborilmadi);
     const image = detectReceiptImage(body);
-    if (!image) throw new BadRequestException('Faqat JPEG, PNG yoki WebP rasm yuboring');
+    if (!image) throw new BadRequestException(M.faqatJpegPngYokiWebp2);
 
     const sha = createHash('sha256').update(body).digest('hex');
     const duplicate = await this.prisma.topUp.findFirst({
       where: { receiptSha256: sha, status: { in: ['PENDING', 'APPROVED'] } },
       select: { id: true },
     });
-    if (duplicate) throw new ConflictException('Bu chek allaqachon yuborilgan');
+    if (duplicate) throw new ConflictException(M.buChekAllaqachonYuborilgan);
 
     const id = randomUUID();
     const file = `${id}.${image.ext}`;
@@ -116,8 +117,8 @@ export class TopUpsService {
   /** Chek rasmi: faqat egasiga va adminga (boshqalarga mavjud emasdek) */
   async receipt(user: Pick<User, 'id' | 'role'>, id: string) {
     const topUp = await this.prisma.topUp.findUnique({ where: { id } });
-    if (!topUp || (topUp.userId !== user.id && user.role !== 'ADMIN')) throw new NotFoundException('Chek topilmadi');
-    if (!RECEIPT_FILE.test(topUp.receiptFile)) throw new NotFoundException('Chek topilmadi');
+    if (!topUp || (topUp.userId !== user.id && user.role !== 'ADMIN')) throw new NotFoundException(M.chekTopilmadi);
+    if (!RECEIPT_FILE.test(topUp.receiptFile)) throw new NotFoundException(M.chekTopilmadi);
 
     const path = join(this.dir, topUp.receiptFile);
     return new StreamableFile(createReadStream(path), { type: topUp.receiptMime });
@@ -142,7 +143,7 @@ export class TopUpsService {
    */
   async approve(adminId: string, id: string, amount?: number) {
     const topUp = await this.prisma.topUp.findUnique({ where: { id } });
-    if (!topUp) throw new NotFoundException('So‘rov topilmadi');
+    if (!topUp) throw new NotFoundException(M.sorovTopilmadi);
     const credited = amount !== undefined ? BigInt(amount) : topUp.amount;
 
     await this.ledger.ensureWalletAccount(topUp.userId);
@@ -153,13 +154,13 @@ export class TopUpsService {
       const sameReceipt = await tx.topUp.count({
         where: { receiptSha256: topUp.receiptSha256, status: 'APPROVED', id: { not: id } },
       });
-      if (sameReceipt > 0) throw new ConflictException('Bu chek avval tasdiqlangan: takroriy to‘ldirish mumkin emas');
+      if (sameReceipt > 0) throw new ConflictException(M.buChekAvvalTasdiqlanganTakroriy);
 
       const changed = await tx.topUp.updateMany({
         where: { id, status: 'PENDING' },
         data: { status: 'APPROVED', creditedAmount: credited, reviewedAt: new Date(), reviewedById: adminId },
       });
-      if (changed.count === 0) throw new ConflictException('So‘rov allaqachon ko‘rib chiqilgan');
+      if (changed.count === 0) throw new ConflictException(M.sorovAllaqachonKoribChiqilgan);
 
       await this.ledger.post(tx, {
         type: 'TOPUP',
@@ -180,13 +181,13 @@ export class TopUpsService {
 
   async reject(adminId: string, id: string, reason: string) {
     const topUp = await this.prisma.topUp.findUnique({ where: { id } });
-    if (!topUp) throw new NotFoundException('So‘rov topilmadi');
+    if (!topUp) throw new NotFoundException(M.sorovTopilmadi);
 
     const changed = await this.prisma.topUp.updateMany({
       where: { id, status: 'PENDING' },
       data: { status: 'REJECTED', rejectionReason: reason, reviewedAt: new Date(), reviewedById: adminId },
     });
-    if (changed.count === 0) throw new ConflictException('So‘rov allaqachon ko‘rib chiqilgan');
+    if (changed.count === 0) throw new ConflictException(M.sorovAllaqachonKoribChiqilgan);
 
     await this.notifier.notifyUser(
       topUp.userId,

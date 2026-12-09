@@ -91,6 +91,37 @@ Komissiya: Start 20% (o'z havolasi 10%), Pro 12% (5%), Business 8% (3%); obuna m
 - Ko'rilgan soniya faqat oshadi (kechikkan so'rov pastroq qiymat yozmaydi); davomiyligi ma'lum darsda 90% ko'rilsa dars tugatilgan hisoblanadi; barcha darslar tugasa kurs `completedAt` oladi.
 - `GET /learn/courses/:id` har dars va kurs uchun progressni, `GET /my/courses` foizni qaytaradi.
 
+## Ustoz tariflari (obuna)
+
+- `GET /plans` (ommaviy) — tariflar jadvali: Start 0, Pro 199 000, Business 499 000 so'm/oy va komissiya stavkalari.
+- `GET /teachers/me/subscription`, `POST /teachers/me/subscription {plan: PRO|BUSINESS}` — hamyondan 30 kunlik obuna. Shu tarif qayta olinsa muddat oxiridan uzayadi; yuqoriroq tarifga o'tilsa darhol boshlanadi (qolgan kunlar qaytarilmaydi); pastroq tarifga joriysi tugaguncha o'tib bo'lmaydi (409). Mablag' yetmasa 402 va yetmayotgan summa.
+- Jurnal: `SUBSCRIPTION` tranzaksiyasi (hamyon → platforma daromadi). Muddati tugagan ustoz avtomatik Start hisoblanadi.
+- Ustoz o'z havolasi: `/kurslar/<slug>?ref=<kod>` — shu orqali kelgan xarid kamaytirilgan komissiya bilan yoziladi (kod cookie'da 30 kun).
+
+## Sharhlar va reyting
+
+- `PUT /my/reviews/:courseId {rating 1–5, comment?}` (faqat kursga yozilgan o'quvchi, bitta kursga bitta sharh), `GET|DELETE /my/reviews/:courseId`.
+- Ommaviy: `GET /catalog/courses/:slug/reviews` (faqat ismning birinchi so'zi ko'rinadi); katalog va kurs javobida `rating {average, count}`.
+- Admin: `GET /admin/reviews?hidden=`, `POST /admin/reviews/:id/hide|unhide` — yashirilgan sharh ko'rinmaydi va reytingga kirmaydi.
+
+## Dars turlari
+
+- **VIDEO**, **TEXT**, **FILE** (PDF, DOCX, XLSX, PPTX, ZIP, PNG, JPG ≤ 50 MB; tur fayl MAZMUNIGA qarab tekshiriladi, faqat yuklab olinadi) va **QUIZ** (savollar, o'tish foizi; to'g'ri javoblar faqat serverda, o'tmaguncha ochilmaydi; o'tilsa dars tugaydi).
+- `PUT /lessons/:id/file?name=`, `DELETE /lessons/:id/file`, `GET|PUT /lessons/:id/quiz`; o'quvchi: `GET /learn/lessons/:id/file`, `GET /learn/lessons/:id/quiz`, `POST /learn/lessons/:id/quiz/attempts`. Papka: `LESSON_FILES_DIR`.
+
+## Sertifikat
+
+- Kursning barcha darslari tugagach avtomatik beriladi (`GET /my/certificates`). Ommaviy tekshirish: `GET /certificates/:code` (kod `K7M2-9QXA-R4TD`); sayt: `/sertifikat/<kod>` (chop etish/PDF, ijtimoiy tarmoq rasmi). To'lov qaytarilsa sertifikat ham bekor bo'ladi.
+
+## Profil
+
+- `PATCH /me {name}` (ism; sertifikatlarda ham yangilanadi), `PATCH /teachers/me {bio}` (tasdiqlangan ustoz). Sayt: `/profil`.
+
+## Huquqiy sahifalar va qo'llanma
+
+- `/shartlar`, `/maxfiylik`, `/oferta` — **namunaviy** matnlar (`frontend/src/lib/legal.ts`). Sariq `[QAVS]` joylar kompaniya ma'lumotlari/biznes qarori bilan to'ldirilishi va e'londan oldin yurist ko'rib chiqishi shart. `/ustozlar-uchun` — ustozlar uchun qo'llanma.
+- Xabar matnlari: sayt interfeysi — `frontend/src/lib/uz.ts`, backend xato xabarlari — `backend/src/common/messages.ts` (testlar matnni kodga yozib yuborishni taqiqlaydi).
+
 ## Ustoz daromadi va pul yechish (payout)
 
 - `GET /teachers/me/earnings` — `balance` (jami), `onHold` (ushlab turilgan), `reserved` (so'ralgan), `available` (yechish mumkin).
@@ -133,15 +164,17 @@ Faqat ishlab chiqish uchun (production'da ishlamaydi). Oldin `npm run build` (yo
 
 ## Yo'l xaritasi
 
-**Hozirgi bosqich:** tayyor: hamyon, production tayyorgarligi (refresh tokenlar bazada, webhook, IP limit, nginx/Docker), SEO va muqovalar. Til: faqat o'zbekcha (qaror: boshqa tillar qo'shilmaydi).
+**Hozirgi bosqich:** tayyor: hamyon (karta orqali), production tayyorgarligi, SEO, muqovalar, ustoz tariflari, o'z havola, sharhlar/reyting, fayl va test darslari, sertifikat, profil, bo'laklab video yuklash, video navbati, Redis'da tezlik cheklovi, huquqiy sahifalar (namunaviy). Til: faqat o'zbekcha.
 
-**Keyingi:**
-- Katalogda reyting va o'quvchilar soni
-- E'londan keyin tahrirni ko'rib chiqish (narx/mazmun o'zgarishi)
+**Serverga chiqargandan keyin:**
+- Haqiqiy server sinovi (nginx, TLS, domen, Telegram webhook)
+- Zaxira nusxa avtomatlashtirilishi (baza, cheklar, video, fayllar)
+- Xatolarni kuzatish: `npx @nestjs/observe link` (brauzerda tasdiqlash kerak)
 
 **Oxirgi rejalar** (aytilganda boshlanadi):
-- Payme / Click / Uzum ulanishi (merchant shartnomasi va kalitlar kerak)
-- Ustoz obuna tariflarini (Pro/Business) sotib olish
+- Payme / Click / Uzum ulanishi (hujjatlar topshirilgan, ko'rib chiqilmoqda)
+
+**Qolgan g'oyalar:** e'londan keyin tahrirni ko'rib chiqish (narx/mazmun o'zgarishi); katalogni reyting bo'yicha saralash; ustozning ommaviy profil sahifasi; to'lov cheklari uchun Telegram orqali admin xabarlari.
 
 ## Ma'lumotlar modeli (`backend/prisma/schema.prisma`)
 

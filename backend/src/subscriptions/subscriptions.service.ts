@@ -5,6 +5,7 @@ import { effectivePlan } from '../billing/sale-terms.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
+import { M } from '../common/messages.js';
 
 export const PERIOD_DAYS = 30;
 const DAY = 86_400_000;
@@ -34,7 +35,7 @@ export class SubscriptionsService {
   /** Ustozning joriy tarifi (muddati tugagan bo'lsa Start) va oxirgi to'lovlari */
   async current(teacherId: string) {
     const profile = await this.prisma.teacherProfile.findUnique({ where: { userId: teacherId } });
-    if (!profile) throw new NotFoundException('Ustoz profili topilmadi');
+    if (!profile) throw new NotFoundException(M.ustozProfiliTopilmadi);
     const plan = effectivePlan(profile.plan, profile.planUntil);
     const history = await this.prisma.subscription.findMany({
       where: { teacherId },
@@ -62,11 +63,11 @@ export class SubscriptionsService {
    * Hamyon qatori bloklanadi: parallel so'rovlar bir xil balansni ikki marta sarflay olmaydi.
    */
   async buy(teacherId: string, planName: PlanName) {
-    if (planName === 'START') throw new BadRequestException('Start tarifi bepul, sotib olinmaydi');
+    if (planName === 'START') throw new BadRequestException(M.startTarifiBepulSotibOlinmaydi);
     const price = PLANS[planName].monthlyPrice;
 
     const profile = await this.prisma.teacherProfile.findUnique({ where: { userId: teacherId } });
-    if (!profile || profile.status !== 'APPROVED') throw new NotFoundException('Ustoz profili topilmadi');
+    if (!profile || profile.status !== 'APPROVED') throw new NotFoundException(M.ustozProfiliTopilmadi);
     await this.ledger.ensureWalletAccount(teacherId);
 
     const sub = await this.prisma.$transaction(async (tx) => {
@@ -76,7 +77,7 @@ export class SubscriptionsService {
       const now = new Date();
       const active = effectivePlan(fresh.plan, fresh.planUntil, now);
       if (RANK[planName] < RANK[active]) {
-        throw new ConflictException('Hozirgi tarifingiz yuqoriroq: u tugagach pastroq tarifni olishingiz mumkin');
+        throw new ConflictException(M.hozirgiTarifingizYuqoriroqUTugagach);
       }
 
       const balance = await this.ledger.walletBalance(teacherId, tx);

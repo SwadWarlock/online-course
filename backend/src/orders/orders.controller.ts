@@ -9,6 +9,7 @@ import { MockGateway } from './payment-gateways.js';
 import { PaymentsService } from './payments.service.js';
 import { OrdersService } from './orders.service.js';
 import { OrderPolicy } from './orders.policy.js';
+import { M } from '../common/messages.js';
 
 const idSchema = z.uuid();
 const createOrderSchema = z.object({
@@ -99,7 +100,7 @@ export class MockPaymentController {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, studentId: uid, provider: 'MOCK' },
     });
-    if (!order) throw new NotFoundException('Buyurtma topilmadi');
+    if (!order) throw new NotFoundException(M.buyurtmaTopilmadi);
     return this.payments.settle({
       orderId,
       provider: 'MOCK',

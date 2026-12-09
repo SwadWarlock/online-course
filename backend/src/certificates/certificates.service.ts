@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
+import { M } from '../common/messages.js';
 
 // O'xshash belgilarsiz (0/O, 1/I/L): qo'lda yozganda adashmaslik uchun
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -70,9 +71,9 @@ export class CertificatesService {
   /** Ommaviy tekshiruv: faqat sertifikatda ko'rinadigan ma'lumotlar */
   async verify(rawCode: string) {
     const code = normalizeCertificateCode(rawCode);
-    if (!code) throw new NotFoundException('Sertifikat topilmadi');
+    if (!code) throw new NotFoundException(M.sertifikatTopilmadi);
     const cert = await this.prisma.certificate.findUnique({ where: { code } });
-    if (!cert) throw new NotFoundException('Sertifikat topilmadi');
+    if (!cert) throw new NotFoundException(M.sertifikatTopilmadi);
     const course = await this.prisma.course.findUnique({ where: { id: cert.courseId }, select: { slug: true, status: true } });
     return {
       code: cert.code,

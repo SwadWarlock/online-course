@@ -18,6 +18,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { VideoStorage } from './video-storage.service.js';
 import { VideoConfig } from './video.config.js';
 import { VideoService } from './video.service.js';
+import { M } from '../common/messages.js';
 
 const SESSION_TTL_MS = 24 * 3_600_000;
 const EDITABLE: CourseStatus[] = ['DRAFT', 'PUBLISHED'];
@@ -29,7 +30,7 @@ class ChunkLimit extends Transform {
   }
   override _transform(chunk: Buffer, _enc: BufferEncoding, cb: (err?: Error | null, data?: Buffer) => void) {
     this.bytes += chunk.length;
-    if (this.bytes > this.max) return cb(new PayloadTooLargeException('Bo‘lak juda katta'));
+    if (this.bytes > this.max) return cb(new PayloadTooLargeException(M.bolakJudaKatta));
     cb(null, chunk);
   }
 }
@@ -55,27 +56,27 @@ export class VideoUploadService {
       where: { id: lessonId, module: { course: { teacherId } } },
       include: { video: true, module: { select: { course: { select: { status: true } } } } },
     });
-    if (!lesson) throw new NotFoundException('Dars topilmadi');
+    if (!lesson) throw new NotFoundException(M.darsTopilmadi);
     if (!EDITABLE.includes(lesson.module.course.status)) {
-      throw new ConflictException('Kurs hozir tahrirlanmaydi (ko‘rib chiqilmoqda yoki arxivlangan)');
+      throw new ConflictException(M.kursHozirTahrirlanmaydiKoribChiqilmoqda);
     }
-    if (lesson.type !== 'VIDEO') throw new BadRequestException('Bu dars video turida emas');
+    if (lesson.type !== 'VIDEO') throw new BadRequestException(M.buDarsVideoTuridaEmas);
     if (lesson.video?.status === 'PROCESSING') {
-      throw new ConflictException('Oldingi video hozir qayta ishlanmoqda, tugashini kuting');
+      throw new ConflictException(M.oldingiVideoHozirQaytaIshlanmoqda);
     }
     return lesson;
   }
 
   private async session(teacherId: string, lessonId: string, uploadId: string) {
     const s = await this.prisma.videoUpload.findFirst({ where: { id: uploadId, lessonId, teacherId } });
-    if (!s) throw new NotFoundException('Yuklash sessiyasi topilmadi (muddati tugagan bo‘lishi mumkin)');
+    if (!s) throw new NotFoundException(M.yuklashSessiyasiTopilmadiMuddatiTugagan);
     return s;
   }
 
   /** Yangi sessiya boshlaydi; shu darsdagi eski tugallanmagan sessiya o'chiriladi. */
   async start(teacherId: string, lessonId: string, input: { size: number; fileName: string }) {
     await this.lessonFor(teacherId, lessonId);
-    if (input.size > this.config.maxUploadBytes) throw new PayloadTooLargeException('Fayl hajmi chegaradan oshdi');
+    if (input.size > this.config.maxUploadBytes) throw new PayloadTooLargeException(M.faylHajmiChegaradanOshdi);
 
     const old = await this.prisma.videoUpload.findUnique({ where: { lessonId } });
     if (old) await this.discard(old.id);
@@ -105,11 +106,11 @@ export class VideoUploadService {
       throw new HttpException({ statusCode: 409, message: 'Bo‘lak joyi mos kelmadi', received }, 409);
     }
     const remaining = size - received;
-    if (remaining <= 0) throw new ConflictException('Fayl to‘liq yuklangan: yakunlang');
+    if (remaining <= 0) throw new ConflictException(M.faylToliqYuklanganYakunlang);
 
     const declared = Number(req.headers['content-length']);
     const max = Math.min(this.config.chunkBytes, remaining);
-    if (Number.isFinite(declared) && declared > max) throw new PayloadTooLargeException('Bo‘lak juda katta');
+    if (Number.isFinite(declared) && declared > max) throw new PayloadTooLargeException(M.bolakJudaKatta);
 
     const limiter = new ChunkLimit(max);
     try {
@@ -117,11 +118,11 @@ export class VideoUploadService {
       await pipeline(req, limiter, createWriteStream(this.storage.incomingPath(uploadId), { flags: 'r+', start: offset }));
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ERR_STREAM_PREMATURE_CLOSE') {
-        throw new BadRequestException('Bo‘lak yuborish to‘xtatildi: qayta urinib ko‘ring');
+        throw new BadRequestException(M.bolakYuborishToxtatildiQaytaUrinib);
       }
       throw err;
     }
-    if (limiter.bytes === 0) throw new BadRequestException('Bo‘lak bo‘sh');
+    if (limiter.bytes === 0) throw new BadRequestException(M.bolakBosh);
 
     const next = received + limiter.bytes;
     // Shartli yangilash: parallel takror so'rov ikki marta sanamasin
@@ -144,7 +145,7 @@ export class VideoUploadService {
     const onDisk = (await stat(path).catch(() => null))?.size;
     if (onDisk !== size) {
       await this.discard(uploadId);
-      throw new BadRequestException('Yuklangan fayl hajmi mos kelmadi: qaytadan yuklang');
+      throw new BadRequestException(M.yuklanganFaylHajmiMosKelmadi);
     }
 
     const lesson = await this.lessonFor(teacherId, lessonId);

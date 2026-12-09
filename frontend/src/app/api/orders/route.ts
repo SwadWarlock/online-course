@@ -3,6 +3,7 @@ import { api } from "@/lib/api";
 import { accessToken, clientStatus, isSameOrigin, jsonError } from "@/lib/bff";
 import { REF_COOKIE, REF_PATTERN } from "@/lib/auth-cookies";
 import { clientIp } from "@/lib/client-ip";
+import { t } from "@/lib/uz";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,13 +18,13 @@ interface OrderResponse {
  * haqiqiy provayderlarda foydalanuvchi toʻlov sahifasiga yoʻnaltiriladi.
  */
 export async function POST(req: NextRequest) {
-  if (!isSameOrigin(req)) return jsonError("Ruxsat yoʻq", 403);
+  if (!isSameOrigin(req)) return jsonError(t.errors.forbidden, 403);
   const token = await accessToken();
-  if (!token) return jsonError("Avval tizimga kiring", 401);
+  if (!token) return jsonError(t.errors.loginFirst, 401);
 
   const body = (await req.json().catch(() => null)) as { courseId?: unknown } | null;
   const courseId = typeof body?.courseId === "string" && UUID.test(body.courseId) ? body.courseId : null;
-  if (!courseId) return jsonError("Kurs aniqlanmadi", 400);
+  if (!courseId) return jsonError(t.errors.courseUnknown, 400);
   // Ustozning oʻz havolasi: cookie'dan (mijoz yuborgan qiymatga emas); backend baribir kurs ustoziga mosligini tekshiradi
   const cookieRef = req.cookies.get(REF_COOKIE)?.value;
   const ref = cookieRef && REF_PATTERN.test(cookieRef) ? cookieRef : undefined;

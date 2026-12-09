@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { api } from "@/lib/api";
 import { accessToken, clientStatus, jsonError } from "@/lib/bff";
+import { t } from "@/lib/uz";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -10,10 +11,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/video/[lessonId]">) {
   const token = await accessToken();
-  if (!token) return jsonError("Avval tizimga kiring", 401);
+  if (!token) return jsonError(t.errors.loginFirst, 401);
 
   const { lessonId } = await ctx.params;
-  if (!UUID.test(lessonId)) return jsonError("Dars aniqlanmadi", 400);
+  if (!UUID.test(lessonId)) return jsonError(t.errors.lessonUnknown, 400);
 
   const res = await api<{ playlistUrl: string; expiresAt: string; durationSec: number }>(
     `/learn/lessons/${lessonId}/video`,

@@ -10,6 +10,7 @@ import { TokenService } from '@nestjs/authentication';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramApi } from '../telegram/telegram-api.service.js';
 import { normalizeUzPhone } from './phone.js';
+import { M } from '../common/messages.js';
 
 const LINK_TTL_MS = 10 * 60_000;
 const CODE_TTL_MS = 5 * 60_000;
@@ -38,7 +39,7 @@ export class AuthService {
    */
   async requestLogin(rawPhone: string) {
     const phone = normalizeUzPhone(rawPhone);
-    if (!phone) throw new BadRequestException('Telefon raqami noto‘g‘ri');
+    if (!phone) throw new BadRequestException(M.telefonRaqamiNotogri);
 
     const recent = await this.prisma.loginChallenge.count({
       where: { phone, createdAt: { gte: new Date(Date.now() - LINK_TTL_MS) } },
@@ -72,7 +73,7 @@ export class AuthService {
   /** 2-qadam: foydalanuvchi kodni kiritadi. */
   async verifyCode(rawPhone: string, code: string) {
     const fail = () =>
-      new UnauthorizedException('Kod noto‘g‘ri yoki muddati o‘tgan');
+      new UnauthorizedException(M.kodNotogriYokiMuddatiOtgan);
 
     const phone = normalizeUzPhone(rawPhone);
     if (!phone || !/^\d{6}$/.test(code)) throw fail();

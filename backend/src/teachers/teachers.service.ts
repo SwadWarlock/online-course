@@ -7,6 +7,7 @@ import {
 import { Prisma, type TeacherStatus, type User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
+import { M } from '../common/messages.js';
 
 // 0, O, 1, I, L kabi chalkash belgilarsiz alifbo
 const REFERRAL_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -36,7 +37,7 @@ export class TeachersService {
 
       if (existing) {
         if (existing.status !== 'REJECTED') {
-          throw new ConflictException('Ariza allaqachon mavjud');
+          throw new ConflictException(M.arizaAllaqachonMavjud);
         }
         // Faqat hali REJECTED bo'lsa qayta ochamiz (parallel so'rovlardan himoya)
         const reopened = await this.prisma.teacherProfile.updateMany({
@@ -49,7 +50,7 @@ export class TeachersService {
             reviewedById: null,
           },
         });
-        if (reopened.count === 0) throw new ConflictException('Ariza allaqachon mavjud');
+        if (reopened.count === 0) throw new ConflictException(M.arizaAllaqachonMavjud);
       } else {
         try {
           await this.prisma.teacherProfile.create({
@@ -69,14 +70,14 @@ export class TeachersService {
       }
       return this.getOwn(user.id);
     }
-    throw new ConflictException('Ariza yaratib bo‘lmadi, qayta urinib ko‘ring');
+    throw new ConflictException(M.arizaYaratibBolmadiQaytaUrinib);
   }
 
   async getOwn(userId: string) {
     const profile = await this.prisma.teacherProfile.findUnique({
       where: { userId },
     });
-    if (!profile) throw new NotFoundException('Ustoz arizasi topilmadi');
+    if (!profile) throw new NotFoundException(M.ustozArizasiTopilmadi);
     return {
       status: profile.status,
       bio: profile.bio,
@@ -90,7 +91,7 @@ export class TeachersService {
   /** Faqat tasdiqlangan ustoz tanishtiruvini o'zgartira oladi (kutilayotgan/rad etilgan ariza matni arizani o'zgartirib yuboradi) */
   async updateBio(userId: string, bio: string) {
     const res = await this.prisma.teacherProfile.updateMany({ where: { userId, status: 'APPROVED' }, data: { bio } });
-    if (res.count === 0) throw new NotFoundException('Ustoz profili topilmadi');
+    if (res.count === 0) throw new NotFoundException(M.ustozProfiliTopilmadi);
     return this.getOwn(userId);
   }
 
@@ -159,7 +160,7 @@ export class TeachersService {
     teacherId: string,
   ): Promise<never> {
     const profile = await db.teacherProfile.findUnique({ where: { userId: teacherId } });
-    if (!profile) throw new NotFoundException('Ustoz arizasi topilmadi');
+    if (!profile) throw new NotFoundException(M.ustozArizasiTopilmadi);
     throw new ConflictException(`Ariza allaqachon ko‘rib chiqilgan (${profile.status})`);
   }
 

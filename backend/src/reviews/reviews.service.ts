@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NO_RATING, ratingsFor } from './ratings.js';
+import { M } from '../common/messages.js';
 
 /** Ko'rsatiladigan ism: faqat birinchi so'z (shaxsiy ma'lumotni ortiqcha ochmaslik uchun) */
 function publicName(name: string | null): string {
@@ -15,7 +16,7 @@ export class ReviewsService {
   /** Ommaviy: kursning sharhlari (yangilari oldin), cursor bo'yicha sahifalab */
   async listPublic(slug: string, query: { limit: number; cursor?: string }) {
     const course = await this.prisma.course.findFirst({ where: { slug, status: 'PUBLISHED' }, select: { id: true } });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
     const rows = await this.prisma.review.findMany({
       where: { courseId: course.id, hidden: false },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -47,9 +48,9 @@ export class ReviewsService {
   /** Sharh yozish/yangilash: faqat kursga yozilgan o'quvchi, bitta kursga bitta sharh */
   async upsert(userId: string, courseId: string, input: { rating: number; comment?: string | null }) {
     const enrollment = await this.prisma.enrollment.findUnique({ where: { userId_courseId: { userId, courseId } } });
-    if (!enrollment) throw new ForbiddenException('Sharh yozish uchun avval kursni sotib oling');
+    if (!enrollment) throw new ForbiddenException(M.sharhYozishUchunAvvalKursni);
     const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { teacherId: true } });
-    if (course?.teacherId === userId) throw new ConflictException('O‘z kursingizga sharh yozib bo‘lmaydi');
+    if (course?.teacherId === userId) throw new ConflictException(M.ozKursingizgaSharhYozibBolmaydi);
 
     const comment = input.comment?.trim() || null;
     const review = await this.prisma.review.upsert({
@@ -89,7 +90,7 @@ export class ReviewsService {
 
   async setHidden(id: string, hidden: boolean) {
     const res = await this.prisma.review.updateMany({ where: { id }, data: { hidden } });
-    if (res.count === 0) throw new NotFoundException('Sharh topilmadi');
+    if (res.count === 0) throw new NotFoundException(M.sharhTopilmadi);
     return { id, hidden };
   }
 }

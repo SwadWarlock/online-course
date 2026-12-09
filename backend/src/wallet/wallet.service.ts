@@ -11,6 +11,7 @@ import { saleTerms } from '../billing/sale-terms.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TelegramNotifier } from '../telegram/telegram-notifier.service.js';
+import { M } from '../common/messages.js';
 
 const fmt = (n: bigint) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -38,13 +39,13 @@ export class WalletService {
       where: { id: input.courseId, status: 'PUBLISHED' },
       include: { teacher: true },
     });
-    if (!course) throw new NotFoundException('Kurs topilmadi');
-    if (course.teacherId === studentId) throw new BadRequestException('O‘z kursingizni sotib ola olmaysiz');
+    if (!course) throw new NotFoundException(M.kursTopilmadi);
+    if (course.teacherId === studentId) throw new BadRequestException(M.ozKursingizniSotibOlaOlmaysiz);
 
     const enrolled = await this.prisma.enrollment.findUnique({
       where: { userId_courseId: { userId: studentId, courseId: course.id } },
     });
-    if (enrolled) throw new ConflictException('Bu kurs allaqachon sizda bor');
+    if (enrolled) throw new ConflictException(M.buKursAllaqachonSizdaBor);
 
     // Komissiya sotuv paytida qotiriladi; to'lov tizimi yo'q, shuning uchun uning komissiyasi 0
     const terms = saleTerms(course.teacher, input.ref);
@@ -97,7 +98,7 @@ export class WalletService {
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictException('Bu kurs allaqachon sizda bor');
+        throw new ConflictException(M.buKursAllaqachonSizdaBor);
       }
       throw err;
     }
