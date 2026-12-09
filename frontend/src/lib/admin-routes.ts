@@ -11,6 +11,7 @@ const ALLOWED: RegExp[] = [
   new RegExp(`^/admin/payouts/${U}/(pay|reject)$`, "i"),
   new RegExp(`^/admin/orders/${U}/refund$`, "i"),
   new RegExp(`^/admin/topups/${U}/(approve|reject)$`, "i"),
+  new RegExp(`^/admin/reviews/${U}/(hide|unhide)$`, "i"),
   /^\/admin\/categories$/,
 ];
 

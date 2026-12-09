@@ -281,8 +281,14 @@ export const t = {
 
   admin: {
     panel: "Admin paneli",
+    reviewVisible: "Koʻrinadigan",
+    reviewHidden: "Yashirilgan",
+    reviewHide: "Yashirish",
+    reviewShow: "Qaytarish",
+    reviewHideConfirm: "Sharh saytda koʻrinmaydi va reytingga kirmaydi. Yashirasizmi?",
     nav: {
       dashboard: "Boshqaruv",
+      reviews: "Sharhlar",
       teachers: "Ustozlar",
       courses: "Kurslar",
       payouts: "Yechishlar",
@@ -347,6 +353,23 @@ export const t = {
     categoryAdded: "Qoʻshildi",
   },
 
+  reviews: {
+    title: "Sharhlar",
+    none: "Hali sharh yoʻq",
+    ratingOf: "5 dan",
+    count: "ta sharh",
+    yourReview: "Sizning sharhingiz",
+    leave: "Kursni baholang",
+    stars: "Baho",
+    comment: "Fikringiz (ixtiyoriy)",
+    commentHint: "Kurs sizga qanday foyda berdi? Boshqalarga yordam bering.",
+    send: "Yuborish",
+    update: "Yangilash",
+    remove: "Sharhni oʻchirish",
+    saved: "Sharhingiz saqlandi",
+    hiddenNotice: "Sharhingiz moderator tomonidan yashirilgan",
+    confirmRemove: "Sharhni oʻchirasizmi?",
+  },
   common: {
     loading: "Yuklanmoqda…",
     error: "Xatolik yuz berdi. Qayta urinib koʻring.",

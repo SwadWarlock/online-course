@@ -4,6 +4,7 @@ import { initials } from "@/lib/cover";
 import { formatSom } from "@/lib/format";
 import type { CourseSummary } from "@/lib/types";
 import { card } from "@/lib/ui";
+import { RatingLine } from "./stars";
 
 export function CourseCard({ course }: { course: CourseSummary }) {
   return (
@@ -22,6 +23,7 @@ export function CourseCard({ course }: { course: CourseSummary }) {
       <div className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="line-clamp-2 text-lg font-bold leading-snug group-hover:text-brand">{course.title}</h3>
         {course.teacherName && <p className="text-sm text-muted">{course.teacherName}</p>}
+        <RatingLine rating={course.rating} className="text-muted" />
         <p className="mt-auto pt-2 text-lg font-extrabold">{formatSom(course.price)}</p>
       </div>
     </Link>

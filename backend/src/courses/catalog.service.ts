@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { NO_RATING, ratingsFor } from '../reviews/ratings.js';
 import { coverUrl } from './cover-image.js';
 
 /** Ommaviy katalog: faqat e'lon qilingan kurslar. Dars matni va video bu yerda berilmaydi. */
@@ -32,8 +33,10 @@ export class CatalogService {
 
     // Qo'shimcha (limit+1-chi) qator keyingi sahifaning boshi
     const nextCursor = rows.length > query.limit ? rows.pop()!.id : null;
+    const ratings = await ratingsFor(this.prisma, rows.map((c) => c.id));
     return {
       items: rows.map((c) => ({
+        rating: ratings.get(c.id) ?? NO_RATING,
         id: c.id,
         slug: c.slug,
         title: c.title,
@@ -66,8 +69,10 @@ export class CatalogService {
       },
     });
     if (!course) throw new NotFoundException('Kurs topilmadi');
+    const rating = (await ratingsFor(this.prisma, [course.id])).get(course.id) ?? NO_RATING;
 
     return {
+      rating,
       id: course.id,
       slug: course.slug,
       title: course.title,

@@ -8,6 +8,7 @@ const TABS = [
   { href: "/admin", label: t.admin.nav.dashboard, exact: true },
   { href: "/admin/ustozlar", label: t.admin.nav.teachers },
   { href: "/admin/kurslar", label: t.admin.nav.courses },
+  { href: "/admin/sharhlar", label: t.admin.nav.reviews },
   { href: "/admin/tolovlar", label: t.admin.nav.topups },
   { href: "/admin/yechishlar", label: t.admin.nav.payouts },
   { href: "/admin/buyurtmalar", label: t.admin.nav.orders },

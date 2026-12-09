@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BuyButton } from "@/components/buy-button";
+import { RatingLine, Stars } from "@/components/stars";
 import { VideoPlayer } from "@/components/video-player";
 import { coverGradient } from "@/lib/cover";
-import { getCourseBySlug, getCourses } from "@/lib/data";
+import { getCourseBySlug, getCourseReviews, getCourses } from "@/lib/data";
 import { formatMinutes, formatSom } from "@/lib/format";
 import { getMyCourses, getUser } from "@/lib/session";
 import { SITE_URL, safeJsonLd } from "@/lib/site";
@@ -62,6 +63,9 @@ async function CourseContent({ course }: { course: CourseDetail }) {
             inLanguage: course.language,
             provider: { "@type": "Organization", name: t.brand },
             offers: { "@type": "Offer", price: course.price, priceCurrency: "UZS" },
+            ...(course.rating.average && course.rating.count > 0
+              ? { aggregateRating: { "@type": "AggregateRating", ratingValue: course.rating.average, reviewCount: course.rating.count, bestRating: 5, worstRating: 1 } }
+              : {}),
           }),
         }}
       />
@@ -84,6 +88,7 @@ async function CourseContent({ course }: { course: CourseDetail }) {
             )}
             {course.modules.length} {t.course.modules} · {lessonCount} {t.course.lessons}
           </p>
+          <RatingLine rating={course.rating} className="mt-3 text-white" />
         </div>
       </div>
 
@@ -128,6 +133,10 @@ async function CourseContent({ course }: { course: CourseDetail }) {
               ))}
             </div>
           </section>
+
+          <Suspense fallback={null}>
+            <Reviews slug={course.slug} />
+          </Suspense>
         </div>
 
         <aside className="order-1 lg:order-2">
@@ -214,4 +223,28 @@ export async function generateMetadata({ params }: PageProps<"/kurslar/[slug]">)
     openGraph: { title: course.title, description, url: path, type: "website" },
     twitter: { card: "summary_large_image", title: course.title, description },
   };
+}
+
+async function Reviews({ slug }: { slug: string }) {
+  const data = await getCourseReviews(slug);
+  if (!data || data.items.length === 0) return null;
+  return (
+    <section aria-labelledby="reviews-title">
+      <h2 id="reviews-title" className="mb-4 text-2xl font-extrabold">
+        {t.reviews.title}
+      </h2>
+      <ul className="space-y-3">
+        {data.items.map((r) => (
+          <li key={r.id} className={`${card} space-y-2 p-4`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Stars value={r.rating} />
+              <span className="font-semibold">{r.author}</span>
+              <span className="text-sm text-muted">{new Date(r.createdAt).toLocaleDateString("uz-UZ")}</span>
+            </div>
+            {r.comment && <p className="whitespace-pre-line">{r.comment}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }

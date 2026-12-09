@@ -75,6 +75,7 @@ async function reset() {
   const orderIds = orders.map((o) => o.id);
   const payouts = await prisma.payout.findMany({ where: { teacherId: { in: ids } }, select: { id: true } });
   const topUps = await prisma.topUp.findMany({ where: { userId: { in: ids } }, select: { id: true, receiptFile: true } });
+  const subs = await prisma.subscription.findMany({ where: { teacherId: { in: ids } }, select: { id: true } });
   const videos = await prisma.videoAsset.findMany({
     where: { lesson: { module: { courseId: { in: courseIds } } } },
     select: { id: true },
@@ -86,9 +87,11 @@ async function reset() {
         { orderId: { in: orderIds } },
         { payoutId: { in: payouts.map((p) => p.id) } },
         { topUpId: { in: topUps.map((t) => t.id) } },
+        { subscriptionId: { in: subs.map((x) => x.id) } },
       ],
     },
   });
+  await prisma.subscription.deleteMany({ where: { teacherId: { in: ids } } });
   await prisma.topUp.deleteMany({ where: { userId: { in: ids } } });
   const receiptsDir = resolve(config.get<string>('RECEIPTS_DIR') || './storage/receipts');
   await Promise.all(topUps.map((t) => rm(join(receiptsDir, t.receiptFile), { force: true })));

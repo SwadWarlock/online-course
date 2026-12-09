@@ -15,6 +15,8 @@ describe("resolveAdminRoute: ruxsat etilganlar (faqat POST)", () => {
     `orders/${ID}/refund`,
     `topups/${ID}/approve`,
     `topups/${ID}/reject`,
+    `reviews/${ID}/hide`,
+    `reviews/${ID}/unhide`,
     "categories",
   ])("POST /admin/%s", (path) => {
     expect(r("POST", path)).toBe(`/admin/${path}`);

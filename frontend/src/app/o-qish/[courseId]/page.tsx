@@ -5,9 +5,12 @@ import { Suspense } from "react";
 import { LessonVideo } from "@/components/lesson-video";
 import { MarkDoneButton } from "@/components/mark-done-button";
 import { ProgressBar } from "@/components/progress-bar";
+import { ReviewForm } from "@/components/review-form";
+import { api } from "@/lib/api";
 import { formatMinutes } from "@/lib/format";
 import { first, isUuid } from "@/lib/search-params";
-import { getLearnCourse, requireUser } from "@/lib/session";
+import { getLearnCourse, getToken, requireUser } from "@/lib/session";
+import type { MyReview } from "@/lib/types";
 import { btnGhost, btnPrimary, card, container } from "@/lib/ui";
 import { t } from "@/lib/uz";
 
@@ -139,7 +142,16 @@ async function Learn({
             {t.learn.next}: {nextLesson.title} →
           </Link>
         )}
+
+        {course.progress !== null && <MyReviewForm courseId={course.id} />}
       </section>
     </div>
   );
+}
+
+/** Faqat kursga yozilgan oʻquvchiga (huquqni backend belgilaydi) */
+async function MyReviewForm({ courseId }: { courseId: string }) {
+  const res = await api<MyReview>(`/my/reviews/${courseId}`, { token: (await getToken()) ?? undefined });
+  if (!res.ok || !res.data.canReview) return null;
+  return <ReviewForm courseId={courseId} initial={res.data.review} />;
 }

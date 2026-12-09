@@ -6,7 +6,7 @@ import { CATALOG_TAG } from "./cache-tags";
 import { clientIp } from "./client-ip";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
-const AFFECTS_CATALOG = /^\/(admin\/)?(courses|modules|lessons|categories)(\/|$)/;
+const AFFECTS_CATALOG = /^\/(admin\/)?(courses|modules|lessons|categories|reviews)(\/|$)/;
 const MAX_BODY = 200_000; // 200 KB: matn uchun yetarli, video bu yerdan oʻtmaydi
 
 /**

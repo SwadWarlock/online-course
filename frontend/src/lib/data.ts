@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { CATALOG_TAG } from "./cache-tags";
 import { api } from "./api";
-import type { Category, CourseDetail, CourseList } from "./types";
+import type { Category, CourseDetail, CourseList, ReviewList } from "./types";
 
 /*
  * Ommaviy (foydalanuvchiga bogʻliq boʻlmagan) maʼlumotlar: serverda keshlanadi.
@@ -36,5 +36,14 @@ export async function getCourseBySlug(slug: string): Promise<CourseDetail | null
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
   const res = await api<CourseDetail>(`/catalog/courses/${encodeURIComponent(slug)}`);
+  return res.ok ? res.data : null;
+}
+
+/** Kursning ommaviy sharhlari (birinchi sahifa). Sharh oʻzgarsa katalog tegi bekor qilinadi. */
+export async function getCourseReviews(slug: string): Promise<ReviewList | null> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
+  const res = await api<ReviewList>(`/catalog/courses/${encodeURIComponent(slug)}/reviews?limit=10`);
   return res.ok ? res.data : null;
 }

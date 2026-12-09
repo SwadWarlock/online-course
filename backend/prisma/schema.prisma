@@ -213,12 +213,15 @@ model Review {
   userId    String   @db.Uuid
   rating    Int // 1..5, ilova qatlamida tekshiriladi
   comment   String?
+  hidden    Boolean  @default(false) // admin yashirgan sharh: ko'rinmaydi va reytingga kirmaydi
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id])
 
   @@unique([courseId, userId])
+  @@index([courseId, hidden, createdAt])
   @@map("reviews")
 }
 

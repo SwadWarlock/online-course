@@ -6,7 +6,14 @@ export interface Category {
   name: string;
 }
 
+export interface Rating {
+  /** O'rtacha (1 xonali kasr), sharh bo'lmasa null */
+  average: number | null;
+  count: number;
+}
+
 export interface CourseSummary {
+  rating: Rating;
   id: string;
   slug: string;
   title: string;
@@ -32,6 +39,7 @@ export interface CatalogLesson {
 }
 
 export interface CourseDetail {
+  rating: Rating;
   id: string;
   slug: string;
   title: string;
@@ -236,4 +244,27 @@ export interface SubscriptionInfo {
   plan: PlanName;
   planUntil: string | null;
   history: { id: string; plan: PlanName; price: number; startsAt: string; endsAt: string }[];
+}
+
+export interface ReviewList {
+  rating: Rating;
+  items: { id: string; rating: number; comment: string | null; author: string; createdAt: string }[];
+  nextCursor: string | null;
+}
+
+export interface MyReview {
+  canReview: boolean;
+  review: { id: string; rating: number; comment: string | null; hidden: boolean } | null;
+}
+
+export interface AdminReviewRow {
+  id: string;
+  rating: number;
+  comment: string | null;
+  hidden: boolean;
+  createdAt: string;
+  author: string | null;
+  phone: string;
+  course: string;
+  slug: string;
 }
